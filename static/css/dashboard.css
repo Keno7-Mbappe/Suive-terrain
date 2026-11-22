@@ -972,6 +972,73 @@ body:has(.login-wrapper) {
 .apercu-aide summary { cursor: pointer; font-weight: 650; color: var(--brand-ink); }
 .apercu-aide p { margin: 10px 2px 0; color: var(--ink-muted); line-height: 1.6; max-width: 70ch; }
 
+/* Écran unique (desktop/portable) : toute la page tient sans défiler, sur le même
+   principe que le tableau de bord détaillé (.vue-ecran) - la grille des cartes
+   institution occupe l'espace restant, et chaque section est resserrée en
+   conséquence. En dessous de 1281 px de large ou 660 px de haut, la règle
+   générale .vue-ecran bascule déjà en page défilante (cf. plus bas dans ce
+   fichier) : rien à dupliquer ici pour ce cas. */
+.apercu-ecran .apercu-grille { flex: 1; min-height: 0; }
+.apercu-ecran .apercu-carte { min-height: 0; overflow: hidden; }
+.apercu-ecran .apercu-aide { display: none; }
+.apercu-ecran .apercu-hero { padding: 14px 24px; }
+.apercu-ecran .apercu-hero-eyebrow { margin-bottom: 2px; }
+.apercu-ecran .apercu-hero-titre { margin-bottom: 2px; font-size: 20px; }
+.apercu-ecran .apercu-hero-sous { font-size: 12px; }
+.apercu-ecran .apercu-objectif { padding: 12px 20px; }
+.apercu-ecran .apercu-objectif-texte { margin: 1px 0 10px; font-size: 12.5px; }
+.apercu-ecran .apercu-stats { margin-bottom: 8px; gap: 10px; }
+.apercu-ecran .apercu-stat-icone { width: 26px; height: 26px; }
+.apercu-ecran .apercu-stat-icone svg { width: 13px; height: 13px; }
+.apercu-ecran .apercu-stat-texte strong { font-size: 17px; }
+.apercu-ecran .apercu-fleches { height: 18px; margin: 0 0 8px; }
+.apercu-ecran .apercu-fleche { height: 12px; }
+.apercu-ecran .apercu-carte { padding: 10px 14px 12px; }
+.apercu-ecran .apercu-trio { margin: 8px 0 6px; }
+.apercu-ecran .apercu-trio strong { font-size: 16px; }
+.apercu-ecran .apercu-reste-texte { margin: 5px 0 8px; }
+.apercu-ecran .apercu-section-titre { margin: 2px 0 6px; padding-top: 8px; font-size: 10px; }
+.apercu-ecran .apercu-donut-ligne { gap: 10px; margin-bottom: 2px; }
+.apercu-ecran .apercu-donut { width: 56px; height: 56px; }
+.apercu-ecran .apercu-donut::before { inset: 9px; }
+.apercu-ecran .apercu-donut-total { font-size: 13px; }
+.apercu-ecran .apercu-carte .legende-liste { gap: 1px; }
+.apercu-ecran .apercu-carte .legende-liste li { font-size: 11px; }
+.apercu-ecran .apercu-meter-mini { margin-bottom: 5px; }
+@media (max-height: 820px) {
+    .apercu-ecran .apercu-hero { padding: 8px 20px; }
+    .apercu-ecran .apercu-hero-eyebrow { font-size: 9.5px; }
+    .apercu-ecran .apercu-hero-titre { font-size: 17px; }
+    .apercu-ecran .apercu-hero-sous { font-size: 11px; }
+    .apercu-ecran .apercu-objectif { padding: 8px 16px; }
+    .apercu-ecran .apercu-objectif h3 { font-size: 13px; }
+    .apercu-ecran .apercu-objectif-texte { margin-bottom: 6px; font-size: 11px; }
+    .apercu-ecran .apercu-stats { gap: 6px; margin-bottom: 5px; }
+    .apercu-ecran .apercu-stat-icone { width: 22px; height: 22px; }
+    .apercu-ecran .apercu-stat-texte small { font-size: 10px; }
+    .apercu-ecran .apercu-stat-texte strong { font-size: 14px; }
+    .apercu-ecran .apercu-barre { height: 7px; }
+    .apercu-ecran .apercu-fleches { height: 12px; margin: 0 0 5px; }
+    .apercu-ecran .apercu-fleche { height: 8px; }
+    .apercu-ecran .apercu-grille { gap: 8px; }
+    .apercu-ecran .apercu-carte { padding: 7px 10px 8px; border-radius: 12px; }
+    .apercu-ecran .card-title { font-size: 13px; }
+    .apercu-ecran .apercu-trio { margin: 5px 0 4px; gap: 4px; }
+    .apercu-ecran .apercu-trio span { font-size: 9px; }
+    .apercu-ecran .apercu-trio strong { font-size: 13px; }
+    .apercu-ecran .apercu-reste-texte { margin: 3px 0 5px; font-size: 10.5px; }
+    .apercu-ecran .apercu-section-titre { margin: 0 0 4px; padding-top: 5px; font-size: 9px; }
+    .apercu-ecran .apercu-section-titre svg { width: 11px; height: 11px; }
+    .apercu-ecran .apercu-donut-ligne { gap: 7px; }
+    .apercu-ecran .apercu-donut { width: 42px; height: 42px; }
+    .apercu-ecran .apercu-donut::before { inset: 7px; }
+    .apercu-ecran .apercu-donut-total { font-size: 10.5px; }
+    .apercu-ecran .apercu-carte .legende-liste li { font-size: 9.5px; }
+    .apercu-ecran .apercu-puce-femmes, .apercu-ecran .apercu-puce-hommes, .apercu-ecran .apercu-puce-neutre { width: 7px; height: 7px; }
+    .apercu-ecran .apercu-meter-mini { margin-bottom: 3px; }
+    .apercu-ecran .meter-top { font-size: 10px; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     .apercu-hero { animation: apparitionDouce .5s var(--ease-out) backwards; }
     .apercu-fleches { animation: apparition .4s var(--ease-out) .25s backwards; }
