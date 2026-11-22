@@ -20,14 +20,18 @@
     <aside class="sidebar" id="menu-lateral" aria-label="Menu">
         {% if user.is_authenticated %}
         {% with section=request.resolver_match.app_name %}
-        <a href="{% url 'dashboard:index' %}" class="brand" title="PDCED – Skills">
+        <a href="{% url 'dashboard:vue_ensemble' %}" class="brand" title="PDCED – Skills">
             <span class="brand-mark">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg>
             </span>
             <span class="brand-name">PDCED Skills<small>Suivi des bénéficiaires</small></span>
         </a>
         <nav class="nav-list" aria-label="Navigation principale">
-            <a href="{% url 'dashboard:index' %}" title="Tableau de bord" class="nav-link {% if section == 'dashboard' %}active{% endif %}">
+            <a href="{% url 'dashboard:vue_ensemble' %}" title="Vue d'ensemble" class="nav-link {% if request.resolver_match.url_name == 'vue_ensemble' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+                <span>Vue d'ensemble</span>
+            </a>
+            <a href="{% url 'dashboard:index' %}" title="Tableau de bord" class="nav-link {% if section == 'dashboard' and request.resolver_match.url_name != 'vue_ensemble' %}active{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
                 <span>Tableau de bord</span>
             </a>
@@ -123,7 +127,7 @@
             <button type="button" class="mobilebar-menu" id="menu-bouton" aria-controls="menu-lateral" aria-expanded="false" aria-label="Ouvrir le menu">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
             </button>
-            <a href="{% if user.is_authenticated %}{% url 'dashboard:index' %}{% else %}{% url 'dashboard:public' %}{% endif %}" class="mobilebar-brand">
+            <a href="{% if user.is_authenticated %}{% url 'dashboard:vue_ensemble' %}{% else %}{% url 'dashboard:public' %}{% endif %}" class="mobilebar-brand">
                 <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg></span>
                 <strong>PDCED Skills</strong>
             </a>

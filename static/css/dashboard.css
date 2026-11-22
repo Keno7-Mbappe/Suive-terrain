@@ -67,6 +67,10 @@
     --inst-inap-bg:  #FFEEDD;
     --inst-anefip:   #9D174D;
     --inst-anefip-bg: #FDF2F8;
+    /* Teinte "Femmes" commune aux trois donuts de la Vue d'ensemble (vs "Hommes" qui
+       reprend la couleur propre à chaque institution) : un seul repère de couleur à
+       mémoriser quelle que soit la carte. */
+    --donut-femmes:  var(--peach-300);
 
     --radius-sm: 10px;
     --radius-md: 16px;
@@ -246,6 +250,7 @@ a { color: inherit; }
     .kpis .kpi:nth-child(3) { animation-delay: .16s; }
     .kpis .kpi:nth-child(4) { animation-delay: .22s; }
     .kpis .kpi:nth-child(5) { animation-delay: .28s; }
+    .kpis .kpi:nth-child(6) { animation-delay: .34s; }
     .row-b .card:nth-child(1) { animation-delay: .2s; }
     .row-b .card:nth-child(2) { animation-delay: .27s; }
     .row-b .card:nth-child(3) { animation-delay: .34s; }
@@ -334,7 +339,7 @@ a { color: inherit; }
     justify-content: center; background: var(--brand); color: #fff; font-size: 12.5px;
 }
 
-.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .kpi {
     position: relative; padding: 13px 16px 12px; border-radius: 16px; background: var(--surface);
     border: 1px solid var(--border); box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,.8);
@@ -884,6 +889,112 @@ body:has(.login-wrapper) {
 }
 
 /* ---------------------------------------------------------------------
+   Vue d'ensemble (page d'accueil après connexion) : bandeau sombre + avancement
+   de l'objectif de formation, global puis par institution.
+------------------------------------------------------------------------ */
+.apercu-hero {
+    margin: 0 0 var(--space-5); padding: 34px 36px; border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, var(--brand-600) 0%, var(--ink) 100%);
+    text-align: center; color: #fff;
+}
+.apercu-hero-eyebrow {
+    margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--peach-300);
+}
+.apercu-hero-titre { margin: 0 0 8px; font-size: 32px; font-weight: 600; color: var(--peach-100); letter-spacing: -0.005em; }
+.apercu-hero-sous { margin: 0; font-size: 14px; color: rgba(255,255,255,.72); }
+
+.apercu-objectif h3 { display: flex; align-items: center; gap: 8px; }
+.apercu-objectif h3::before { content: none; }
+.apercu-objectif-texte { margin: 2px 0 20px; font-size: 15px; font-weight: 650; color: var(--ink); }
+.apercu-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: 16px; }
+.apercu-stat { display: flex; align-items: center; gap: 10px; }
+.apercu-stat-icone {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--peach-100); color: var(--brand-ink);
+}
+.apercu-stat-icone svg { width: 17px; height: 17px; }
+.apercu-stat-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.apercu-stat-texte small { font-size: 11.5px; color: var(--ink-muted); }
+.apercu-stat-texte strong { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1; }
+.apercu-stat-bonne { color: var(--good-ink); }
+.apercu-barre { height: 10px; }
+.apercu-barre .meter-fill { background: linear-gradient(90deg, var(--good), var(--good-ink)); }
+
+.apercu-fleches { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: 34px; margin: 2px 0 var(--space-4); }
+.apercu-fleche-tronc { position: absolute; top: 0; left: 16.667%; right: 16.667%; height: 1.5px; background: var(--border-strong); }
+.apercu-fleche { justify-self: center; width: 2px; height: 26px; background: currentColor; }
+.apercu-fleche::after {
+    content: ""; display: block; width: 0; height: 0; transform: translate(-4px, -1px);
+    border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid currentColor;
+}
+.apercu-fleche[data-institution="dgfp"] { color: var(--inst-dgfp); }
+.apercu-fleche[data-institution="inap"] { color: var(--inst-inap); }
+.apercu-fleche[data-institution="anefip"] { color: var(--inst-anefip); }
+
+.apercu-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.apercu-carte[data-institution="dgfp"] { --inst-color: var(--inst-dgfp); }
+.apercu-carte[data-institution="inap"] { --inst-color: var(--inst-inap); }
+.apercu-carte[data-institution="anefip"] { --inst-color: var(--inst-anefip); }
+.apercu-carte .card-icon { background: var(--inst-color); color: #fff; }
+
+.apercu-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 8px; }
+.apercu-trio div { display: flex; flex-direction: column; gap: 2px; }
+.apercu-trio span { font-size: 10.5px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .05em; }
+.apercu-trio strong { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.apercu-barre-principale { height: 8px; }
+.apercu-carte .meter-track .meter-fill { background: var(--inst-color); }
+.apercu-reste-texte { margin: 8px 0 18px; font-size: 12.5px; color: var(--ink-muted); }
+.apercu-reste-texte strong { color: var(--ink); font-family: var(--font-display); }
+
+.apercu-section-titre {
+    display: flex; align-items: center; gap: 7px; margin: 4px 0 10px; padding-top: 14px; border-top: 1px dashed var(--border-strong);
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted);
+}
+.apercu-section-titre svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--inst-color); }
+.apercu-donut-ligne { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
+.apercu-donut {
+    position: relative; flex-shrink: 0; width: 82px; height: 82px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+}
+.apercu-donut::before { content: ""; position: absolute; inset: 13px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-sm); }
+.apercu-donut-total { position: relative; font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.apercu-carte .legende-liste { flex: 1; margin: 0; }
+.apercu-puce-femmes, .apercu-puce-hommes, .apercu-puce-neutre { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+.apercu-puce-femmes { background: var(--donut-femmes); }
+.apercu-puce-hommes { background: var(--inst-color); }
+.apercu-puce-neutre { background: var(--surface-2); border: 1px solid var(--border-strong); }
+.apercu-meter-mini { margin-bottom: 10px; }
+.apercu-meter-mini:last-child { margin-bottom: 0; }
+.apercu-meter-mini .meter-fill { background: var(--inst-color); }
+
+.apercu-aide { margin-top: var(--space-5); font-size: 13px; }
+.apercu-aide summary { cursor: pointer; font-weight: 650; color: var(--brand-ink); }
+.apercu-aide p { margin: 10px 2px 0; color: var(--ink-muted); line-height: 1.6; max-width: 70ch; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .apercu-hero { animation: apparitionDouce .5s var(--ease-out) backwards; }
+    .apercu-fleches { animation: apparition .4s var(--ease-out) .25s backwards; }
+    .apercu-grille .apercu-carte:nth-child(1) { animation-delay: .3s; }
+    .apercu-grille .apercu-carte:nth-child(2) { animation-delay: .38s; }
+    .apercu-grille .apercu-carte:nth-child(3) { animation-delay: .46s; }
+}
+
+@media (max-width: 900px) {
+    .apercu-hero { padding: 26px 22px; }
+    .apercu-hero-titre { font-size: 26px; }
+    .apercu-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+    .apercu-fleches { display: none; }
+    .apercu-grille { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .apercu-hero { padding: 22px 16px; border-radius: var(--radius-md); }
+    .apercu-hero-titre { font-size: 22px; }
+    .apercu-stats { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .apercu-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+}
+
+/* ---------------------------------------------------------------------
    Adaptation aux écrans : tablette, téléphone (de 320 px aux grands modèles), paysage
    Points de rupture : 1500 (menu réduit), 1280/800 (tableau de bord défilant), 1000 (menu
    tiroir), 720 (fiches et une colonne), 600, 480, 380.
@@ -973,7 +1084,6 @@ body:has(.login-wrapper) {
     .dash { gap: 14px; }
     .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .kpi { grid-column: span 2; }
-    .kpi:nth-child(n+4) { grid-column: span 3; }
     .row-b, .row-c { min-height: 0; }
     .row-b { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .row-b .card:first-child { grid-column: 1 / -1; }

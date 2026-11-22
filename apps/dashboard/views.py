@@ -162,13 +162,18 @@ def _calculer_contexte(
     # (necessaire pour que "taux de certification" reste un pourcentage <= 100 %).
     total_certificats = certifications_beneficiaires.count()
 
+    # Le stage a sa propre rubrique : ce n'est ni une formation, ni une insertion
+    # professionnelle. "Insérés" ne compte donc que l'emploi salarié et l'auto-emploi.
     insertions = Insertion.objects.filter(beneficiaire__in=beneficiaires)
+    situations_insertion = ["emploi_salarie", "auto_emploi"]
     stats_insertions = insertions.aggregate(
-        inseres=Count("beneficiaire", filter=~Q(situation_prof="en_recherche"), distinct=True),
-        delai=Avg("delai_insertion_mois"),
+        inseres=Count("beneficiaire", filter=Q(situation_prof__in=situations_insertion), distinct=True),
+        delai=Avg("delai_insertion_mois", filter=Q(situation_prof__in=situations_insertion)),
+        stagiaires=Count("beneficiaire", filter=Q(situation_prof="stage"), distinct=True),
     )
     total_inseres = stats_insertions["inseres"]
     delai = stats_insertions["delai"]
+    total_stagiaires = stats_insertions["stagiaires"]
 
     satisfactions = Satisfaction.objects.filter(beneficiaire__in=beneficiaires)
     if cycle_id:
@@ -230,7 +235,12 @@ def _calculer_contexte(
         for r in beneficiaires.values("tranche_age").annotate(total=Count("id_beneficiaire"))
     }
     domaines = formations.values("domaine").annotate(total=Count("id")).order_by("-total")
-    situations = list(insertions.values("situation_prof").annotate(total=Count("id")).order_by("-total"))
+    # Le stage a déjà sa propre carte/KPI : cette répartition ne porte que sur les
+    # véritables situations professionnelles (emploi, auto-emploi, recherche).
+    situations = list(
+        insertions.exclude(situation_prof="stage")
+        .values("situation_prof").annotate(total=Count("id")).order_by("-total")
+    )
 
     # Répartition par institution de chaque région/domaine, pour des barres empilées
     # (vue "toutes institutions") — inutile si un filtre institution est déjà actif
@@ -256,7 +266,7 @@ def _calculer_contexte(
     insertions_par_cycle = insertions.aggregate(**{
         f"c{i}": Count(
             "beneficiaire",
-            filter=Q(date_insertion__lte=cycle.date_fin) & ~Q(situation_prof="en_recherche"),
+            filter=Q(date_insertion__lte=cycle.date_fin) & Q(situation_prof__in=situations_insertion),
             distinct=True,
         )
         for i, cycle in enumerate(cycles)
@@ -291,7 +301,7 @@ def _calculer_contexte(
     }
     inseres_par_institution = {
         r["beneficiaire__institution__type"]: r["total"]
-        for r in insertions.exclude(situation_prof="en_recherche")
+        for r in insertions.filter(situation_prof__in=situations_insertion)
         .values("beneficiaire__institution__type")
         .annotate(total=Count("beneficiaire", distinct=True))
     }
@@ -322,10 +332,12 @@ def _calculer_contexte(
         "total_certifies": total_certifies,
         "total_certificats": total_certificats,
         "total_inseres": total_inseres,
+        "total_stagiaires": total_stagiaires,
         "total_suivis": total_suivis,
         "taux_formes": _taux(total_formes, total_beneficiaires),
         "taux_certifies": _taux(total_certifies, total_beneficiaires),
         "taux_inseres": _taux(total_inseres, total_beneficiaires),
+        "taux_stagiaires": _taux(total_stagiaires, total_beneficiaires),
         "taux_suivi": _taux(total_suivis, total_beneficiaires),
         "taux_abandon": _taux(stats_formations["abandons"], stats_formations["total"]),
         "delai_moyen_insertion": round(delai, 1) if delai is not None else None,
@@ -398,6 +410,80 @@ def _calculer_contexte(
         "regions_disponibles": REGIONS,
         "sexes_disponibles": SEXES,
     }
+
+
+def _calculer_vue_ensemble():
+    """Page d'accueil interne : avancement de l'objectif de formation, global puis
+    par institution. Contrairement au tableau de bord détaillé, cette page n'a pas
+    de filtre : une poignée de requêtes groupées suffit."""
+    profil_par_institution = {
+        r["institution__type"]: r
+        for r in Beneficiaire.objects.values("institution__type").annotate(
+            total=Count("id_beneficiaire"),
+            femmes=Count("id_beneficiaire", filter=Q(sexe="F")),
+            hommes=Count("id_beneficiaire", filter=Q(sexe="M")),
+            non_renseigne=Count("id_beneficiaire", filter=Q(sexe="")),
+            refugies=Count("id_beneficiaire", filter=Q(est_refugie=True)),
+            handicap=Count("id_beneficiaire", filter=Q(situation_handicap=True)),
+        )
+    }
+    formes_par_institution = {
+        r["beneficiaire__institution__type"]: r["formes"]
+        for r in Formation.objects.filter(statut_formation="achevee")
+        .values("beneficiaire__institution__type")
+        .annotate(formes=Count("beneficiaire", distinct=True))
+    }
+
+    profil_vide = {"total": 0, "femmes": 0, "hommes": 0, "non_renseigne": 0, "refugies": 0, "handicap": 0}
+    institutions = []
+    for code, libelle in (("dgfp", "DGFP"), ("inap", "INAP"), ("anefip", "ANEFIP")):
+        profil = profil_par_institution.get(code, profil_vide)
+        formes = formes_par_institution.get(code, 0)
+        total = profil["total"]
+        # "Prévu" = le total déjà inscrit dans la base pour cette institution (pas un
+        # objectif fixé à l'avance par le ministère, cf. demande utilisateur) : "Reste à
+        # former" compte donc les inscrits qui n'ont pas encore achevé de formation.
+        objectif = total
+        institutions.append({
+            "code": code,
+            "libelle": libelle,
+            "objectif": objectif,
+            "formes": formes,
+            "reste": max(objectif - formes, 0),
+            "taux": _taux(formes, objectif),
+            "femmes": {"valeur": profil["femmes"], "pct": _taux(profil["femmes"], total)},
+            "hommes": {"valeur": profil["hommes"], "pct": _taux(profil["hommes"], total)},
+            # Bornes cumulées du donut (en % du cercle) : calculées ici plutôt qu'en CSS
+            # (calc() sur des custom properties dans un conic-gradient se révèle peu fiable
+            # selon les moteurs de rendu - mieux vaut des pourcentages littéraux). Le
+            # template les affiche avec |stringformat:".1f" (jamais |floatformat) pour
+            # garder un point décimal valide en CSS, la virgule française cassant la
+            # syntaxe du conic-gradient.
+            "donut_fin_femmes": _taux(profil["femmes"], total),
+            "donut_fin_hommes": _taux(profil["femmes"], total) + _taux(profil["hommes"], total),
+            "non_renseigne": {"valeur": profil["non_renseigne"], "pct": _taux(profil["non_renseigne"], total)},
+            "refugies": {"valeur": profil["refugies"], "pct": _taux(profil["refugies"], total)},
+            "handicap": {"valeur": profil["handicap"], "pct": _taux(profil["handicap"], total)},
+        })
+
+    objectif_global = sum(i["objectif"] for i in institutions)
+    formes_global = sum(i["formes"] for i in institutions)
+    return {
+        "objectif_global": objectif_global,
+        "formes_global": formes_global,
+        "reste_global": max(objectif_global - formes_global, 0),
+        "taux_global": _taux(formes_global, objectif_global),
+        "institutions": institutions,
+    }
+
+
+@login_required
+def vue_ensemble(request):
+    contexte = cache.get("dashboard:vue_ensemble")
+    if contexte is None:
+        contexte = _calculer_vue_ensemble()
+        cache.set("dashboard:vue_ensemble", contexte, DUREE_CACHE_SECONDES)
+    return render(request, "dashboard/vue_ensemble.html", contexte)
 
 
 def _contexte_dashboard(request):

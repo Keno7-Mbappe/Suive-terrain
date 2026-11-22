@@ -19,7 +19,7 @@ class InsertionListView(RoleRequiredMixin, InstitutionScopedQuerysetMixin, ListV
     paginate_by = 25
     institution_lookup = "beneficiaire__institution"
 
-    def get_queryset(self):
+    def _queryset_filtree(self):
         queryset = super().get_queryset().select_related("beneficiaire", "beneficiaire__institution")
         self.recherche = self.request.GET.get("q", "").strip()
         self.filtre_situation = self.request.GET.get("situation", "")
@@ -35,6 +35,11 @@ class InsertionListView(RoleRequiredMixin, InstitutionScopedQuerysetMixin, ListV
             queryset = queryset.filter(beneficiaire__institution_id=self.filtre_institution)
         return queryset
 
+    def get_queryset(self):
+        # Le stage a sa propre rubrique (cf. StageListView) : il ne doit pas se
+        # mélanger ici avec les véritables insertions professionnelles.
+        return self._queryset_filtree().exclude(situation_prof="stage")
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         toutes = super().get_queryset()
@@ -46,7 +51,7 @@ class InsertionListView(RoleRequiredMixin, InstitutionScopedQuerysetMixin, ListV
         context["filtre_situation"] = self.filtre_situation
         context["filtre_secteur"] = self.filtre_secteur
         context["filtre_institution"] = self.filtre_institution
-        context["situations"] = SITUATIONS_PRO
+        context["situations"] = [(code, libelle) for code, libelle in SITUATIONS_PRO if code != "stage"]
         context["secteurs"] = toutes.exclude(secteur_activite="").order_by("secteur_activite").values_list(
             "secteur_activite", flat=True
         ).distinct()
@@ -71,7 +76,7 @@ class StageListView(InsertionListView):
     template_name = "insertions/stages.html"
 
     def get_queryset(self):
-        return super().get_queryset().filter(situation_prof="stage")
+        return self._queryset_filtree().filter(situation_prof="stage")
 
 
 class InsertionCreateView(RoleRequiredMixin, InstitutionScopedFormMixin, CreateView):
