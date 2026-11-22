@@ -18,7 +18,7 @@ ISSUES_CONTACT = [
 SITUATIONS_ACTUELLES = [
     ("emploi", "Emploi salarié"),
     ("auto_emploi", "Auto-emploi"),
-    ("stage", "Stage"),
+    ("stage", "Stage en emploi"),
     ("formation", "Reparti en formation"),
     ("recherche", "En recherche d'emploi"),
     ("inactif", "Sans activité et sans recherche"),
