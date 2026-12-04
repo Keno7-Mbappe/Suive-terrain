@@ -412,10 +412,19 @@ def _calculer_contexte(
     }
 
 
+# Objectifs officiels du projet (affiche fournie par l'utilisateur le 2026-12-04) :
+# chiffres fixes, independants du nombre de beneficiaires reellement enregistres.
+OBJECTIFS_INSTITUTION = {
+    "dgfp":   {"total": 2300, "femmes": 500, "refugies": 300, "handicap": 30},
+    "inap":   {"total": 1000, "femmes": 500, "refugies": 50,  "handicap": 30},
+    "anefip": {"total": 1000, "femmes": 500, "refugies": 80,  "handicap": 20},
+}
+
+
 def _calculer_vue_ensemble():
-    """Page d'accueil interne : avancement de l'objectif de formation, global puis
-    par institution. Contrairement au tableau de bord détaillé, cette page n'a pas
-    de filtre : une poignée de requêtes groupées suffit."""
+    """Page d'accueil interne : avancement par rapport aux objectifs officiels du
+    projet, global puis par institution. Contrairement au tableau de bord detaille,
+    cette page n'a pas de filtre : une poignee de requetes groupees suffit."""
     profil_par_institution = {
         r["institution__type"]: r
         for r in Beneficiaire.objects.values("institution__type").annotate(
@@ -427,53 +436,127 @@ def _calculer_vue_ensemble():
             handicap=Count("id_beneficiaire", filter=Q(situation_handicap=True)),
         )
     }
+    # "Certifies" : vraies certifications quand l'institution en delivre (INAP) ;
+    # a defaut (DGFP, ANEFIP - rien de distinct d'une formation achevee dans leurs
+    # listes), on retombe sur le nombre de formations achevees - cf. echange avec
+    # l'utilisateur du 2026-12-04.
+    certifies_reels_par_institution = {
+        r["beneficiaire__institution__type"]: r["n"]
+        for r in Certification.objects.values("beneficiaire__institution__type")
+        .annotate(n=Count("beneficiaire", distinct=True))
+    }
     formes_par_institution = {
         r["beneficiaire__institution__type"]: r["formes"]
         for r in Formation.objects.filter(statut_formation="achevee")
         .values("beneficiaire__institution__type")
         .annotate(formes=Count("beneficiaire", distinct=True))
     }
+    en_cours_par_institution = {
+        r["beneficiaire__institution__type"]: r["n"]
+        for r in Formation.objects.filter(statut_formation="en_cours")
+        .values("beneficiaire__institution__type")
+        .annotate(n=Count("beneficiaire", distinct=True))
+    }
+    stages_par_institution = {
+        r["beneficiaire__institution__type"]: r["n"]
+        for r in Insertion.objects.filter(situation_prof="stage")
+        .values("beneficiaire__institution__type")
+        .annotate(n=Count("id"))
+    }
+    # Detail des stages ANEFIP (seule institution concernee) pour la phrase
+    # "X stages termines et Y en cours" : parmi les est_stagiaire=True (le stage
+    # vaut formation, cf. logique "Stage en formation" / "Stage en emploi").
+    stagiaires_formation = Formation.objects.filter(
+        beneficiaire__est_stagiaire=True, domaine="STAGE EN ENTREPRISE",
+    )
+    stages_detail_par_institution = {
+        r["beneficiaire__institution__type"]: r
+        for r in stagiaires_formation.values("beneficiaire__institution__type").annotate(
+            termines=Count("id", filter=Q(statut_formation="achevee")),
+            en_cours=Count("id", filter=Q(statut_formation="en_cours")),
+        )
+    }
+    stagiaires_total_par_institution = {
+        r["institution__type"]: r["n"]
+        for r in Beneficiaire.objects.filter(est_stagiaire=True)
+        .values("institution__type").annotate(n=Count("id_beneficiaire"))
+    }
 
     profil_vide = {"total": 0, "femmes": 0, "hommes": 0, "non_renseigne": 0, "refugies": 0, "handicap": 0}
     institutions = []
     for code, libelle in (("dgfp", "DGFP"), ("inap", "INAP"), ("anefip", "ANEFIP")):
         profil = profil_par_institution.get(code, profil_vide)
-        formes = formes_par_institution.get(code, 0)
         total = profil["total"]
-        # "Prévu" = le total déjà inscrit dans la base pour cette institution (pas un
-        # objectif fixé à l'avance par le ministère, cf. demande utilisateur) : "Reste à
-        # former" compte donc les inscrits qui n'ont pas encore achevé de formation.
-        objectif = total
+        obj = OBJECTIFS_INSTITUTION[code]
+        objectif = obj["total"]
+
+        formes = formes_par_institution.get(code, 0)
+        certifies = certifies_reels_par_institution.get(code) or formes
+        stages = stages_par_institution.get(code, 0)
+        atteint = certifies + stages
+        femmes_v, refugies_v, handicap_v = profil["femmes"], profil["refugies"], profil["handicap"]
+
         institutions.append({
             "code": code,
             "libelle": libelle,
+            "total": total,
             "objectif": objectif,
-            "formes": formes,
-            "reste": max(objectif - formes, 0),
-            "taux": _taux(formes, objectif),
-            "femmes": {"valeur": profil["femmes"], "pct": _taux(profil["femmes"], total)},
+            "certifies": certifies,
+            "stages": stages,
+            "reste": max(objectif - atteint, 0),
+            "en_cours": en_cours_par_institution.get(code, 0),
+            "stagiaires_total": stagiaires_total_par_institution.get(code, 0),
+            "stagiaires_termines": stages_detail_par_institution.get(code, {}).get("termines", 0),
+            "stagiaires_en_cours": stages_detail_par_institution.get(code, {}).get("en_cours", 0),
+            "taux": _taux(atteint, objectif),
+            "femmes_cible": obj["femmes"],
+            "refugies_cible": obj["refugies"],
+            "handicap_cible": obj["handicap"],
+            # % par rapport a la cible du public prioritaire (peut depasser 100 %).
+            "femmes": {"valeur": femmes_v, "pct": _taux(femmes_v, obj["femmes"])},
+            # % de repartition dans la population de l'institution, pour la legende du donut
+            # (distinct du % ci-dessus, qui est rapporte a la cible).
             "hommes": {"valeur": profil["hommes"], "pct": _taux(profil["hommes"], total)},
+            "femmes_part": _taux(femmes_v, total),
             # Bornes cumulées du donut (en % du cercle) : calculées ici plutôt qu'en CSS
             # (calc() sur des custom properties dans un conic-gradient se révèle peu fiable
             # selon les moteurs de rendu - mieux vaut des pourcentages littéraux). Le
             # template les affiche avec |stringformat:".1f" (jamais |floatformat) pour
             # garder un point décimal valide en CSS, la virgule française cassant la
             # syntaxe du conic-gradient.
-            "donut_fin_femmes": _taux(profil["femmes"], total),
-            "donut_fin_hommes": _taux(profil["femmes"], total) + _taux(profil["hommes"], total),
+            "donut_fin_femmes": _taux(femmes_v, total),
+            "donut_fin_hommes": _taux(femmes_v, total) + _taux(profil["hommes"], total),
             "non_renseigne": {"valeur": profil["non_renseigne"], "pct": _taux(profil["non_renseigne"], total)},
-            "refugies": {"valeur": profil["refugies"], "pct": _taux(profil["refugies"], total)},
-            "handicap": {"valeur": profil["handicap"], "pct": _taux(profil["handicap"], total)},
+            "refugies": {"valeur": refugies_v, "pct": _taux(refugies_v, obj["refugies"])},
+            "handicap": {"valeur": handicap_v, "pct": _taux(handicap_v, obj["handicap"])},
         })
 
     objectif_global = sum(i["objectif"] for i in institutions)
-    formes_global = sum(i["formes"] for i in institutions)
+    certifies_global = sum(i["certifies"] for i in institutions)
+    stages_global = sum(i["stages"] for i in institutions)
+    beneficiaires_global = sum(profil_par_institution.get(c["code"], profil_vide)["total"] for c in institutions)
+
+    def _recap(cle_obj, cle_valeur):
+        total = sum(i[cle_valeur]["valeur"] if isinstance(i[cle_valeur], dict) else i[cle_valeur] for i in institutions)
+        cible = sum(OBJECTIFS_INSTITUTION[i["code"]][cle_obj] for i in institutions)
+        return {
+            "total": total, "cible": cible, "taux": _taux(total, cible),
+            "detail": [
+                {"libelle": i["libelle"], "valeur": i[cle_valeur]["valeur"] if isinstance(i[cle_valeur], dict) else i[cle_valeur]}
+                for i in institutions
+            ],
+        }
+
     return {
         "objectif_global": objectif_global,
-        "formes_global": formes_global,
-        "reste_global": max(objectif_global - formes_global, 0),
-        "taux_global": _taux(formes_global, objectif_global),
+        "beneficiaires_global": beneficiaires_global,
+        "certifies_global": certifies_global,
+        "stages_global": stages_global,
+        "taux_global": _taux(certifies_global + stages_global, objectif_global),
         "institutions": institutions,
+        "recap_femmes": _recap("femmes", "femmes"),
+        "recap_refugies": _recap("refugies", "refugies"),
+        "recap_handicap": _recap("handicap", "handicap"),
     }
 
 

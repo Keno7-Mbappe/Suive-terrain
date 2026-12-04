@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 
 {% block title %}Vue d'ensemble &ndash; PDCED Skills{% endblock %}
-{% block body_class %}vue-ecran apercu-ecran{% endblock %}
 
 {% block content %}
 <section class="apercu-hero">
     <p class="apercu-hero-eyebrow">République de Djibouti · PDCED-Skills</p>
     <h1 class="apercu-hero-titre">Tableau de bord de pilotage</h1>
     <p class="apercu-hero-sous">
-        {{ formes_global }} bénéficiaires formés sur les {{ objectif_global }} prévus,
+        {{ certifies_global }} bénéficiaires certifiés sur les {{ objectif_global }} prévus,
         soit {{ taux_global|floatformat:0 }} % de l'objectif du projet.
     </p>
 </section>
@@ -21,20 +20,24 @@
     <p class="apercu-objectif-texte">Former les bénéficiaires des trois institutions partenaires et suivre leur insertion professionnelle</p>
     <div class="apercu-stats">
         <div class="apercu-stat">
-            <span class="apercu-stat-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.5" fill="currentColor"/></svg></span>
-            <span class="apercu-stat-texte"><small>Bénéficiaires prévus</small><strong>{{ objectif_global }}</strong></span>
+            <span class="apercu-stat-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <span class="apercu-stat-texte"><small>Bénéficiaires</small><strong>{{ beneficiaires_global }}</strong></span>
         </div>
         <div class="apercu-stat">
-            <span class="apercu-stat-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11.5 11 13.5 15.5 9"/><circle cx="12" cy="12" r="9"/></svg></span>
-            <span class="apercu-stat-texte"><small>Formés à ce jour</small><strong>{{ formes_global }}</strong></span>
+            <span class="apercu-stat-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></svg></span>
+            <span class="apercu-stat-texte"><small>Certifiés</small><strong>{{ certifies_global }}</strong></span>
+        </div>
+        <div class="apercu-stat">
+            <span class="apercu-stat-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+            <span class="apercu-stat-texte"><small>Stages</small><strong>{{ stages_global }}</strong></span>
+        </div>
+        <div class="apercu-stat">
+            <span class="apercu-stat-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.5" fill="currentColor"/></svg></span>
+            <span class="apercu-stat-texte"><small>Cible du projet</small><strong>{{ objectif_global }}</strong></span>
         </div>
         <div class="apercu-stat">
             <span class="apercu-stat-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 1-1h12l-1.5 4.5L17.5 11H5"/></svg></span>
             <span class="apercu-stat-texte"><small>Taux de réalisation</small><strong class="apercu-stat-bonne">{{ taux_global|floatformat:0 }} %</strong></span>
-        </div>
-        <div class="apercu-stat">
-            <span class="apercu-stat-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
-            <span class="apercu-stat-texte"><small>Reste à former</small><strong>{{ reste_global }}</strong></span>
         </div>
     </div>
     <div class="meter-track apercu-barre"><div class="meter-fill" style="width:{{ taux_global|stringformat:'.1f' }}%"></div></div>
@@ -49,7 +52,7 @@
 
 <div class="apercu-grille">
     {% for inst in institutions %}
-    <article class="card apercu-carte" data-institution="{{ inst.code }}">
+    <article class="card apercu-carte{% if inst.stages %} apercu-carte-avec-stages{% endif %}" data-institution="{{ inst.code }}">
         <div class="card-head">
             <div class="card-head-titre">
                 <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1"/></svg></span>
@@ -59,12 +62,19 @@
         </div>
 
         <div class="apercu-trio">
-            <div><span>Prévu</span><strong>{{ inst.objectif }}</strong></div>
-            <div><span>Formés</span><strong>{{ inst.formes }}</strong></div>
-            <div><span>Reste</span><strong>{{ inst.reste }}</strong></div>
+            <div><span>Bénéficiaires</span><strong>{{ inst.total }}</strong></div>
+            <div><span>Certifiés</span><strong>{{ inst.certifies }}</strong></div>
+            {% if inst.stages %}<div><span>Stages</span><strong>{{ inst.stages }}</strong></div>{% endif %}
+            <div><span>Cible</span><strong>{{ inst.objectif }}</strong></div>
         </div>
         <div class="meter-track apercu-barre-principale"><div class="meter-fill" style="width:{{ inst.taux|stringformat:'.1f' }}%"></div></div>
+        {% if inst.stagiaires_total %}
+        <p class="apercu-reste-texte"><strong>{{ inst.stagiaires_termines }}</strong> stages terminés et <strong>{{ inst.stagiaires_en_cours }}</strong> en cours, sur <strong>{{ inst.stagiaires_total }}</strong> stagiaires comptés dans les bénéficiaires</p>
+        {% elif inst.en_cours %}
+        <p class="apercu-reste-texte"><strong>{{ inst.en_cours }}</strong> bénéficiaires encore en cours de formation</p>
+        {% else %}
         <p class="apercu-reste-texte"><strong>{{ inst.reste }}</strong> bénéficiaires restent à former</p>
+        {% endif %}
 
         <div class="apercu-section-titre">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -72,13 +82,13 @@
         </div>
         <div class="apercu-donut-ligne">
             <div class="apercu-donut" style="background: conic-gradient(var(--donut-femmes) 0% {{ inst.donut_fin_femmes|stringformat:'.1f' }}%, var(--inst-color) {{ inst.donut_fin_femmes|stringformat:'.1f' }}% {{ inst.donut_fin_hommes|stringformat:'.1f' }}%, var(--surface-2) {{ inst.donut_fin_hommes|stringformat:'.1f' }}% 100%);">
-                <span class="apercu-donut-total">{{ inst.formes }}</span>
+                <span class="apercu-donut-total">{{ inst.total }}</span>
             </div>
             <ul class="legende-liste">
-                <li><i class="apercu-puce-femmes"></i><span>Femmes · {{ inst.femmes.pct|floatformat:0 }} %</span><b>{{ inst.femmes.valeur }}</b></li>
+                <li><i class="apercu-puce-femmes"></i><span>Femmes · {{ inst.femmes_part|floatformat:0 }} %</span><b>{{ inst.femmes.valeur }}</b></li>
                 <li><i class="apercu-puce-hommes"></i><span>Hommes · {{ inst.hommes.pct|floatformat:0 }} %</span><b>{{ inst.hommes.valeur }}</b></li>
                 {% if inst.non_renseigne.valeur %}
-                <li><i class="apercu-puce-neutre"></i><span>Non renseigné · {{ inst.non_renseigne.pct|floatformat:0 }} %</span><b>{{ inst.non_renseigne.valeur }}</b></li>
+                <li><i class="apercu-puce-neutre"></i><span>Non renseigné</span><b>{{ inst.non_renseigne.valeur }}</b></li>
                 {% endif %}
             </ul>
         </div>
@@ -88,24 +98,61 @@
             Publics prioritaires
         </div>
         <div class="meter apercu-meter-mini">
-            <div class="meter-top"><span>Réfugiés</span><b>{{ inst.refugies.valeur }} · {{ inst.refugies.pct|floatformat:1 }} %</b></div>
+            <div class="meter-top"><span>Femmes, cible {{ inst.femmes_cible }}</span><b>{{ inst.femmes.valeur }} · {{ inst.femmes.pct|floatformat:1 }} %</b></div>
+            <div class="meter-track"><div class="meter-fill" style="width:{{ inst.femmes.pct|stringformat:'.1f' }}%"></div></div>
+        </div>
+        <div class="meter apercu-meter-mini">
+            <div class="meter-top"><span>Réfugiés, cible {{ inst.refugies_cible }}</span><b>{{ inst.refugies.valeur }} · {{ inst.refugies.pct|floatformat:1 }} %</b></div>
             <div class="meter-track"><div class="meter-fill" style="width:{{ inst.refugies.pct|stringformat:'.1f' }}%"></div></div>
         </div>
         <div class="meter apercu-meter-mini">
-            <div class="meter-top"><span>Situation de handicap</span><b>{{ inst.handicap.valeur }} · {{ inst.handicap.pct|floatformat:1 }} %</b></div>
+            <div class="meter-top"><span>Handicap, cible {{ inst.handicap_cible }}</span><b>{{ inst.handicap.valeur }} · {{ inst.handicap.pct|floatformat:1 }} %</b></div>
             <div class="meter-track"><div class="meter-fill" style="width:{{ inst.handicap.pct|stringformat:'.1f' }}%"></div></div>
         </div>
     </article>
     {% endfor %}
 </div>
 
+<div class="apercu-recap-grille">
+    <article class="card apercu-recap" data-recap="femmes">
+        <h3 class="card-title">Femmes</h3>
+        <p class="apercu-recap-sous">Total des trois institutions</p>
+        <strong class="apercu-recap-total">{{ recap_femmes.total }}</strong>
+        <ul class="apercu-recap-detail">
+            {% for d in recap_femmes.detail %}<li><span>{{ d.libelle }}</span><b>{{ d.valeur }}</b></li>{% endfor %}
+            <li><span>Cible, 500 par institution</span><b>{{ recap_femmes.cible }}</b></li>
+            <li class="apercu-recap-taux"><span>Taux d'atteinte de la cible</span><b>{{ recap_femmes.taux|floatformat:0 }} %</b></li>
+        </ul>
+    </article>
+    <article class="card apercu-recap" data-recap="refugies">
+        <h3 class="card-title">Réfugiés</h3>
+        <p class="apercu-recap-sous">Total des trois institutions</p>
+        <strong class="apercu-recap-total">{{ recap_refugies.total }}</strong>
+        <ul class="apercu-recap-detail">
+            {% for d in recap_refugies.detail %}<li><span>{{ d.libelle }}</span><b>{{ d.valeur }}</b></li>{% endfor %}
+            <li><span>Cible, 300 · 50 · 80</span><b>{{ recap_refugies.cible }}</b></li>
+            <li class="apercu-recap-taux"><span>Taux d'atteinte de la cible</span><b>{{ recap_refugies.taux|floatformat:0 }} %</b></li>
+        </ul>
+    </article>
+    <article class="card apercu-recap" data-recap="handicap">
+        <h3 class="card-title">Personnes handicapées</h3>
+        <p class="apercu-recap-sous">Total des trois institutions</p>
+        <strong class="apercu-recap-total">{{ recap_handicap.total }}</strong>
+        <ul class="apercu-recap-detail">
+            {% for d in recap_handicap.detail %}<li><span>{{ d.libelle }}</span><b>{{ d.valeur }}</b></li>{% endfor %}
+            <li><span>Cible, 30 · 30 · 20</span><b>{{ recap_handicap.cible }}</b></li>
+            <li class="apercu-recap-taux"><span>Taux d'atteinte de la cible</span><b>{{ recap_handicap.taux|floatformat:0 }} %</b></li>
+        </ul>
+    </article>
+</div>
+
 <details class="apercu-aide">
     <summary>Comment lire ces chiffres</summary>
     <p>
-        « Formés » compte les bénéficiaires ayant achevé une formation (statut « achevée »).
-        Les objectifs (« Prévu ») sont fixés par institution en début de projet : ils ne
-        bougent pas selon les nouvelles inscriptions, contrairement au nombre de bénéficiaires
-        réellement enregistrés.
+        « Certifiés » reprend les certifications délivrées quand l'institution en distingue (INAP), et à défaut
+        le nombre de formations achevées (DGFP, ANEFIP). Les cibles sont les objectifs officiels du projet,
+        fixés en début de projet : elles ne bougent pas selon les nouvelles inscriptions, contrairement au
+        nombre de bénéficiaires réellement enregistrés.
     </p>
 </details>
 {% endblock %}

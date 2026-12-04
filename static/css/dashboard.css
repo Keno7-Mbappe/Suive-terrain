@@ -939,6 +939,7 @@ body:has(.login-wrapper) {
 .apercu-carte .card-icon { background: var(--inst-color); color: #fff; }
 
 .apercu-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 8px; }
+.apercu-carte-avec-stages .apercu-trio { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .apercu-trio div { display: flex; flex-direction: column; gap: 2px; }
 .apercu-trio span { font-size: 10.5px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .05em; }
 .apercu-trio strong { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
@@ -967,6 +968,23 @@ body:has(.login-wrapper) {
 .apercu-meter-mini { margin-bottom: 10px; }
 .apercu-meter-mini:last-child { margin-bottom: 0; }
 .apercu-meter-mini .meter-fill { background: var(--inst-color); }
+
+/* Cartes recapitulatives (total des 3 institutions) : une couleur fixe par public
+   prioritaire, sans rapport avec les couleurs d'institution. */
+.apercu-recap-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.apercu-recap { border-top: 4px solid var(--recap-color); padding-top: 18px; }
+.apercu-recap[data-recap="femmes"] { --recap-color: #D6336C; }
+.apercu-recap[data-recap="refugies"] { --recap-color: #7C3AED; }
+.apercu-recap[data-recap="handicap"] { --recap-color: #B45309; }
+.apercu-recap .card-title { color: var(--recap-color); font-size: 16px; }
+.apercu-recap-sous { margin: 2px 0 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-muted); }
+.apercu-recap-total { display: block; font-family: var(--font-display); font-size: 32px; font-weight: 700; margin-bottom: 12px; }
+.apercu-recap-detail { list-style: none; margin: 0; padding: 0; }
+.apercu-recap-detail li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed var(--border-strong); font-size: 12.5px; color: var(--ink-2); }
+.apercu-recap-detail li:first-child { border-top: none; }
+.apercu-recap-detail b { font-variant-numeric: tabular-nums; color: var(--ink); }
+.apercu-recap-detail li.apercu-recap-taux { font-weight: 700; }
+.apercu-recap-detail li.apercu-recap-taux b { color: var(--recap-color); font-size: 13.5px; }
 
 .apercu-aide { margin-top: var(--space-5); font-size: 13px; }
 .apercu-aide summary { cursor: pointer; font-weight: 650; color: var(--brand-ink); }
