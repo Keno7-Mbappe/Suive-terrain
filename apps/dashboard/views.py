@@ -459,12 +459,15 @@ def _calculer_vue_ensemble():
         .values("beneficiaire__institution__type")
         .annotate(formes=Count("beneficiaire", distinct=True))
     }
-    en_cours_par_institution = {
-        r["beneficiaire__institution__type"]: r["n"]
-        for r in Formation.objects.filter(statut_formation="en_cours")
-        .values("beneficiaire__institution__type")
-        .annotate(n=Count("beneficiaire", distinct=True))
-    }
+    # Un meme beneficiaire peut suivre plusieurs formations : "en cours" ne doit
+    # compter que ceux qui n'ont PAS deja ete comptes comme "certifies" plus haut
+    # (via une AUTRE formation, deja achevee/certifiee) - sinon la meme personne
+    # apparait a la fois dans "Certifies" et dans "encore en cours de formation".
+    ids_encours_par_institution = {}
+    for r in Formation.objects.filter(statut_formation="en_cours").values("beneficiaire_id", "beneficiaire__institution__type"):
+        ids_encours_par_institution.setdefault(r["beneficiaire__institution__type"], set()).add(r["beneficiaire_id"])
+    ids_certifies_reels = set(Certification.objects.values_list("beneficiaire_id", flat=True))
+    ids_formes_achevee = set(Formation.objects.filter(statut_formation="achevee").values_list("beneficiaire_id", flat=True))
     stages_par_institution = {
         r["beneficiaire__institution__type"]: r["n"]
         for r in Insertion.objects.filter(situation_prof="stage")
@@ -504,6 +507,9 @@ def _calculer_vue_ensemble():
         atteint = certifies + stages
         femmes_v, refugies_v, handicap_v = profil["femmes"], profil["refugies"], profil["handicap"]
 
+        deja_compte = ids_certifies_reels if certifies_reels_par_institution.get(code) else ids_formes_achevee
+        en_cours = len(ids_encours_par_institution.get(code, set()) - deja_compte)
+
         institutions.append({
             "code": code,
             "libelle": libelle,
@@ -512,7 +518,7 @@ def _calculer_vue_ensemble():
             "certifies": certifies,
             "stages": stages,
             "reste": max(objectif - atteint, 0),
-            "en_cours": en_cours_par_institution.get(code, 0),
+            "en_cours": en_cours,
             "stagiaires_total": stagiaires_total_par_institution.get(code, 0),
             "stagiaires_termines": stages_detail_par_institution.get(code, {}).get("termines", 0),
             "stagiaires_en_cours": stages_detail_par_institution.get(code, {}).get("en_cours", 0),
