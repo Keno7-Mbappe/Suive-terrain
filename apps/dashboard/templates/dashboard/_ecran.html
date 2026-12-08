@@ -137,7 +137,7 @@
                 <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
             </div>
             <div class="kpi-value" data-compte="{{ total_stagiaires }}">{{ total_stagiaires }}</div>
-            <div class="kpi-bottom"><span class="kpi-sub">Stage en entreprise</span><span class="badge{% if not taux_stagiaires %} badge-neutral{% endif %}" title="Part des {{ total_beneficiaires }} bénéficiaires enregistrés ayant effectué un stage" data-compte="{{ taux_stagiaires|stringformat:'.1f' }}" data-suffixe=" %">{{ taux_stagiaires|floatformat:"0" }} %</span></div>
+            <div class="kpi-bottom"><span class="kpi-sub">Stage en entreprise</span><span class="badge{% if not taux_stagiaires %} badge-neutral{% endif %}" title="Part des {{ total_beneficiaires }} bénéficiaires enregistrés en stage sans formation du projet (stage qui vaut formation)" data-compte="{{ taux_stagiaires|stringformat:'.1f' }}" data-suffixe=" %">{{ taux_stagiaires|floatformat:"0" }} %</span></div>
         </article>
         <article class="kpi">
             <div class="kpi-top">

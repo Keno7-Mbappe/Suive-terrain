@@ -144,6 +144,11 @@ def _calculer_contexte(
         femmes=Count("id_beneficiaire", filter=Q(sexe="F")),
         hommes=Count("id_beneficiaire", filter=Q(sexe="M")),
         avec_telephone=Count("id_beneficiaire", filter=~Q(telephone="")),
+        # "Stagiaires" = ceux dont le stage vaut formation (pas de vraie formation
+        # du projet), par opposition aux stages qui suivent une formation (cf.
+        # situation_prof="stage" côté Insertion, comptés ailleurs comme un résultat
+        # d'insertion, pas ici).
+        stagiaires=Count("id_beneficiaire", filter=Q(est_stagiaire=True)),
     )
     total_beneficiaires = profil["total"]
 
@@ -163,17 +168,20 @@ def _calculer_contexte(
     total_certificats = certifications_beneficiaires.count()
 
     # Le stage a sa propre rubrique : ce n'est ni une formation, ni une insertion
-    # professionnelle. "Insérés" ne compte donc que l'emploi salarié et l'auto-emploi.
+    # professionnelle. "Insérés" ne compte donc que l'emploi salarié et l'auto-emploi
+    # (le stage qui suit une vraie formation du projet est un résultat d'insertion
+    # à part entière, mais reste exclu de ce chiffre pour ne pas le confondre avec
+    # un emploi ; cf. total_stagiaires ci-dessus pour l'autre cas, stage SANS
+    # formation du projet).
     insertions = Insertion.objects.filter(beneficiaire__in=beneficiaires)
     situations_insertion = ["emploi_salarie", "auto_emploi"]
     stats_insertions = insertions.aggregate(
         inseres=Count("beneficiaire", filter=Q(situation_prof__in=situations_insertion), distinct=True),
         delai=Avg("delai_insertion_mois", filter=Q(situation_prof__in=situations_insertion)),
-        stagiaires=Count("beneficiaire", filter=Q(situation_prof="stage"), distinct=True),
     )
     total_inseres = stats_insertions["inseres"]
     delai = stats_insertions["delai"]
-    total_stagiaires = stats_insertions["stagiaires"]
+    total_stagiaires = profil["stagiaires"]
 
     satisfactions = Satisfaction.objects.filter(beneficiaire__in=beneficiaires)
     if cycle_id:
