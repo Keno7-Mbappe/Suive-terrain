@@ -29,5 +29,7 @@ services:
         sync: false
       - key: KOBO_ASSET_UID_SATISFACTION_INSTITUTION
         sync: false
+      - key: KOBO_ASSET_UID_VAGUE1
+        sync: false
       - key: CORS_ALLOWED_ORIGINS
         sync: false
