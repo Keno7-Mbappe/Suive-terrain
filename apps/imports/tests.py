@@ -60,6 +60,21 @@ class ExportKoboChoicesTests(TestCase):
                 self.assertEqual(lignes[0]["name"], str(self.institution.pk))
                 self.assertEqual(lignes[0]["label"], "DGFP")
 
+    def test_liste_tous_les_domaines_d_un_beneficiaire_ayant_plusieurs_formations(self):
+        Formation.objects.create(
+            beneficiaire=self.beneficiaire, domaine="Couture",
+            date_debut=date(2026, 7, 1), date_fin=date(2026, 9, 30),
+        )
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            with override_settings(BASE_DIR=Path(tmp)):
+                call_command("export_kobo_choices", stdout=StringIO())
+                dossier = Path(tmp) / "kobo_forms" / "media"
+                with open(dossier / "beneficiaires.csv", encoding="utf-8") as f:
+                    lignes = list(csv.DictReader(f))
+                self.assertEqual(lignes[0]["domaine_formation"], "Couture, Informatique")
+                self.assertEqual(lignes[0]["date_fin_formation"], "2026-09-30")
+
 
 class GenerateKoboXlsformsTests(TestCase):
     def test_genere_les_formulaires_valides(self):

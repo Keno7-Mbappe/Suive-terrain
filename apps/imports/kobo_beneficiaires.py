@@ -14,9 +14,17 @@ def lignes_beneficiaires():
         Beneficiaire.objects.select_related("institution").prefetch_related("formations").order_by("id_beneficiaire")
     )
     for b in beneficiaires:
-        derniere_formation = b.formations.first()  # Formation.Meta.ordering = ["-date_debut"]
+        toutes_formations = list(b.formations.all())  # Formation.Meta.ordering = ["-date_debut"]
+        derniere_formation = toutes_formations[0] if toutes_formations else None
         date_fin = derniere_formation.date_fin if derniere_formation else None
-        domaine_formation = derniere_formation.domaine if derniere_formation else ""
+        # Un même bénéficiaire peut avoir suivi plusieurs formations : on les liste
+        # toutes (domaines distincts, du plus récent au plus ancien) plutôt que de
+        # n'en garder qu'une et de faire disparaître les autres du rappel enquêteur.
+        domaines_distincts = []
+        for formation in toutes_formations:
+            if formation.domaine and formation.domaine not in domaines_distincts:
+                domaines_distincts.append(formation.domaine)
+        domaine_formation = ", ".join(domaines_distincts)
         nom_prenom = f"{b.prenom} {b.nom}".strip()
         lignes.append({
             "name": b.id_beneficiaire,
