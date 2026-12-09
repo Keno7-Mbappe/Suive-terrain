@@ -69,7 +69,9 @@ class FluxDeValidationTests(TestCase):
 
     # --- synchronisation : tout arrive "à valider" ---------------------------------
 
-    @override_settings(KOBO_ASSET_UID_SUIVI="aTEST", KOBO_ASSET_UID_SATISFACTION_INSTITUTION="")
+    @override_settings(
+        KOBO_ASSET_UID_SUIVI="aTEST", KOBO_ASSET_UID_SATISFACTION_INSTITUTION="", KOBO_ASSET_UID_VAGUE1=""
+    )
     def test_la_synchro_depose_les_soumissions_a_valider_sans_les_integrer(self):
         recues = [{"_id": 501, **donnees_suivi(self.beneficiaire)}]
         with mock.patch("apps.imports.services.fetch_kobo_submissions", return_value=recues):
@@ -79,7 +81,9 @@ class FluxDeValidationTests(TestCase):
         self.assertEqual(soumission.institution, self.eftp)
         self.assertEqual(Suivi.objects.count(), 0)
 
-    @override_settings(KOBO_ASSET_UID_SUIVI="aTEST", KOBO_ASSET_UID_SATISFACTION_INSTITUTION="")
+    @override_settings(
+        KOBO_ASSET_UID_SUIVI="aTEST", KOBO_ASSET_UID_SATISFACTION_INSTITUTION="", KOBO_ASSET_UID_VAGUE1=""
+    )
     def test_option_integrer_conserve_l_ancien_comportement_automatique(self):
         recues = [{"_id": 502, **donnees_suivi(self.beneficiaire)}]
         with mock.patch("apps.imports.services.fetch_kobo_submissions", return_value=recues):
@@ -89,7 +93,9 @@ class FluxDeValidationTests(TestCase):
 
     # --- actualisation depuis Kobo -------------------------------------------------
 
-    @override_settings(KOBO_ASSET_UID_SUIVI="aTEST", KOBO_ASSET_UID_SATISFACTION_INSTITUTION="")
+    @override_settings(
+        KOBO_ASSET_UID_SUIVI="aTEST", KOBO_ASSET_UID_SATISFACTION_INSTITUTION="", KOBO_ASSET_UID_VAGUE1=""
+    )
     def test_le_bouton_actualiser_depose_les_nouvelles_soumissions_a_valider(self):
         recues = [{"_id": 601, **donnees_suivi(self.beneficiaire)}]
         self.client.force_login(self.validateur)
@@ -110,7 +116,8 @@ class FluxDeValidationTests(TestCase):
         with mock.patch("apps.imports.services.sync_form", side_effect=sync_factice):
             response = self.client.post(reverse("imports:actualiser"))
         textes = [str(m) for m in get_messages(response.wsgi_request)]
-        self.assertTrue(any("2 nouvelle" in t for t in textes))
+        # 2 formulaires sur 3 répondent (satisfaction_institution échoue) : 2+2 = 4.
+        self.assertTrue(any("4 nouvelle" in t for t in textes))
         self.assertTrue(any("non déployé" in t for t in textes))
 
     def test_seul_un_validateur_peut_actualiser(self):

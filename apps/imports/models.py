@@ -6,6 +6,10 @@ TYPES_FORMULAIRE = [
     # soumission Kobo) : pas de type "satisfaction" séparé.
     ("suivi", "Suivi et satisfaction bénéficiaire"),
     ("satisfaction_institution", "Satisfaction institutionnelle"),
+    # Questionnaire allégé (14 questions, sans module satisfaction) de la vague 1
+    # de suivi de l'insertion, décembre 2026 - remplace "suivi" sur le terrain
+    # pour cette vague (cf. KOBO_ASSET_UID_VAGUE1).
+    ("vague1", "Suivi de l'insertion - vague 1"),
 ]
 
 STATUTS_TRAITEMENT = [

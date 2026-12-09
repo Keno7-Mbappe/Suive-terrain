@@ -172,8 +172,14 @@ KOBO_API_TOKEN = os.environ.get("KOBO_API_TOKEN", "")
 
 # "suivi" couvre aussi la satisfaction bénéficiaire (module optionnel de la
 # même soumission Kobo, cf. apps/imports/services.py) : pas d'asset séparé.
+# Désactivé sur Kobo depuis la vague 1 (09/12/2026), remplacé par KOBO_ASSET_UID_VAGUE1 -
+# conservé pour l'historique des soumissions déjà reçues, non pour de nouvelles réponses.
 KOBO_ASSET_UID_SUIVI = os.environ.get("KOBO_ASSET_UID_SUIVI", "")
 KOBO_ASSET_UID_SATISFACTION_INSTITUTION = os.environ.get("KOBO_ASSET_UID_SATISFACTION_INSTITUTION", "")
+# Questionnaire simplifié (14 questions) de la vague 1 de suivi de l'insertion,
+# décembre 2026 (kobo_forms/enquete_terrain_vague1.xlsx) - liste des 1694
+# bénéficiaires filtrée par enquêteur via choice_filter sur la colonne "enqueteur".
+KOBO_ASSET_UID_VAGUE1 = os.environ.get("KOBO_ASSET_UID_VAGUE1", "")
 
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],

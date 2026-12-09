@@ -17,6 +17,11 @@ kobo_forms/media/*.csv
 # nominative des bénéficiaires).
 kobo_forms/sauvegardes/
 
+# Formulaire vague 1 avec la liste des bénéficiaires embarquée dans l'onglet
+# "choices" (nom/prénom/téléphone/région en clair, filtrée par enquêteur via
+# choice_filter) : jamais versionné, déjà déployé sur Kobo via l'API.
+kobo_forms/enquete_terrain_vague1.xlsx
+
 # Fichiers Excel source des institutions (données nominatives réelles des
 # bénéficiaires - nom, téléphone) : importés en base via
 # `manage.py import_beneficiaires_excel` / `import_liste_brute_excel`, jamais versionnés.

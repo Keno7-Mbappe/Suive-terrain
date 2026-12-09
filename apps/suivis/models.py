@@ -19,6 +19,9 @@ SITUATIONS_ACTUELLES = [
     ("emploi", "Emploi salarié"),
     ("auto_emploi", "Auto-emploi"),
     ("stage", "Stage en emploi"),
+    # Distinct de "stage" : placement direct en stage, sans formation du projet au
+    # préalable (le stage tient lieu de formation) - cf. Beneficiaire.est_stagiaire.
+    ("stage_formation", "Stage en formation"),
     ("formation", "Reparti en formation"),
     ("recherche", "En recherche d'emploi"),
     ("inactif", "Sans activité et sans recherche"),

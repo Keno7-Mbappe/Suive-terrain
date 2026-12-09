@@ -83,7 +83,7 @@ def _resoudre_institution(code):
 def institution_de_soumission(type_formulaire, donnees):
     """Institution concernée par une soumission (sert au filtrage par institution
     des validateurs rattachés à une seule structure)."""
-    if type_formulaire == "suivi":
+    if type_formulaire in ("suivi", "vague1"):
         beneficiaire = _get_beneficiaire(donnees.get("selection/id_beneficiaire"))
         return beneficiaire.institution if beneficiaire else None
     return _resoudre_institution(donnees.get("identification/institution"))
@@ -147,9 +147,32 @@ KOBO_FIELDS_SATISFACTION_INSTITUTION = {
     "recommandations": "recommandations",
 }
 
+# Questionnaire allégé de la vague 1 (décembre 2026) : pas de module satisfaction,
+# et trois questions (parcours, statut_stage, stage_paye) servent uniquement à
+# guider l'enquêteur pendant l'appel - elles ne sont pas reprises dans Suivi,
+# qui n'a pas de colonne correspondante (cf. donnees_brutes pour les retrouver
+# si besoin).
+KOBO_FIELDS_VAGUE1 = {
+    "id_beneficiaire": "selection/id_beneficiaire",
+    "canal": "selection/canal",
+    "date_suivi": "selection/date_contact",
+    "vague": "selection/vague",
+    "enqueteur": "enqueteur",
+    "issue_contact": "issue_contact",
+    "situation_actuelle": "module_suivi/situation",
+    "lien_formation": "module_suivi/lien_formation",
+    "refugie": "module_suivi/refugie",
+    "pays_origine": "module_suivi/pays_origine",
+    "handicap": "module_suivi/handicap",
+    "type_handicap": "module_suivi/type_handicap",
+}
+
+VAGUE_KOBO_VERS_MODELE = {"M+3": "m3", "M+6": "m6", "M+12": "m12"}
+
 ASSET_UID_PAR_TYPE = {
     "suivi": lambda: settings.KOBO_ASSET_UID_SUIVI,
     "satisfaction_institution": lambda: settings.KOBO_ASSET_UID_SATISFACTION_INSTITUTION,
+    "vague1": lambda: settings.KOBO_ASSET_UID_VAGUE1,
 }
 
 
@@ -374,6 +397,57 @@ def _integrer_insertion(beneficiaire, donnees, soumission):
     )
 
 
+def _integrer_vague1(soumission):
+    donnees = soumission.donnees_effectives
+    champs = KOBO_FIELDS_VAGUE1
+    beneficiaire = _get_beneficiaire(donnees.get(champs["id_beneficiaire"]))
+    if beneficiaire is None:
+        raise ValueError(f"Bénéficiaire introuvable : {donnees.get(champs['id_beneficiaire'])}")
+    _mettre_a_jour_profil_beneficiaire(beneficiaire, donnees, champs)
+
+    vague_kobo = donnees.get(champs["vague"])
+    vague = VAGUE_KOBO_VERS_MODELE.get(vague_kobo)
+    if not vague:
+        raise ValueError(
+            "Vague de suivi manquante ou non reconnue (M+3, M+6 ou M+12) : "
+            "corrigez la soumission avant de la valider."
+        )
+
+    situation = donnees.get(champs["situation_actuelle"])
+    Suivi.objects.update_or_create(
+        beneficiaire=beneficiaire,
+        vague=vague,
+        defaults={
+            "date_suivi": parse_date(donnees.get(champs["date_suivi"]) or "") or timezone.now().date(),
+            "canal": donnees.get(champs["canal"], "") or "",
+            "enqueteur": donnees.get(champs["enqueteur"], "") or "",
+            "issue_contact": donnees.get(champs["issue_contact"], ""),
+            # "stage_formation" n'existe pas cote Insertion (cf. _integrer_insertion_vague1) :
+            # on y stocke tout de meme la situation telle que repondue, pour l'historique.
+            "situation_actuelle": situation or "",
+            "lien_formation": donnees.get(champs["lien_formation"], "") or "",
+        },
+    )
+
+    if situation in SITUATION_VERS_INSERTION:
+        _integrer_insertion_vague1(beneficiaire, situation, soumission)
+    elif situation == "stage_formation" and not beneficiaire.est_stagiaire:
+        beneficiaire.est_stagiaire = True
+        beneficiaire.save(update_fields=["est_stagiaire"])
+
+
+def _integrer_insertion_vague1(beneficiaire, situation, soumission):
+    """Version allégée de `_integrer_insertion` : le questionnaire vague 1 ne
+    demande ni date de début d'activité, ni secteur, ni structure d'accueil -
+    seule la situation professionnelle est donc mise à jour (pas de délai
+    d'insertion calculable sans date)."""
+    situation_prof = SITUATION_VERS_INSERTION[situation]
+    Insertion.objects.update_or_create(
+        beneficiaire=beneficiaire, situation_prof=situation_prof,
+        defaults={"soumission_kobo": soumission},
+    )
+
+
 def _integrer_satisfaction_institution(soumission):
     donnees = soumission.donnees_effectives
     champs = KOBO_FIELDS_SATISFACTION_INSTITUTION
@@ -407,6 +481,7 @@ def _integrer_satisfaction_institution(soumission):
 INTEGRATEURS = {
     "suivi": _integrer_suivi,
     "satisfaction_institution": _integrer_satisfaction_institution,
+    "vague1": _integrer_vague1,
 }
 
 
@@ -455,7 +530,14 @@ def controler_soumission(soumission):
     donnees = soumission.donnees_effectives
     alertes = []
 
-    if soumission.type_formulaire == "suivi":
+    if soumission.type_formulaire in ("suivi", "vague1"):
+        # "suivi" demande la vague dans module_suivi (question posée) ; "vague1" la
+        # calcule dans selection (à partir de la fin de formation) - seul le chemin
+        # change, pas le reste du contrôle.
+        chemin_vague = "module_suivi/vague" if soumission.type_formulaire == "suivi" else "selection/vague"
+        vague_brute = donnees.get(chemin_vague)
+        vague = VAGUE_KOBO_VERS_MODELE.get(vague_brute, vague_brute) if soumission.type_formulaire == "vague1" else vague_brute
+
         identifiant = donnees.get("selection/id_beneficiaire")
         beneficiaire = _get_beneficiaire(identifiant)
         if beneficiaire is None:
@@ -470,18 +552,20 @@ def controler_soumission(soumission):
                     f"en base pour cet identifiant (« {beneficiaire.prenom} {beneficiaire.nom} »). "
                     "La liste de bénéficiaires du formulaire Kobo est peut-être désynchronisée.",
                 ))
-            vague = donnees.get("module_suivi/vague")
             if vague and Suivi.objects.filter(beneficiaire=beneficiaire, vague=vague).exists():
                 alertes.append(("info", "Un suivi existe déjà pour cette vague : la validation le remplacera."))
-        if not donnees.get("module_suivi/vague"):
+        if not vague_brute:
             alertes.append((
                 "attention",
-                "Vague de suivi manquante (le formulaire ne la demande pas quand le contact échoue) : "
+                "Vague de suivi manquante (le formulaire ne la demande/calcule pas quand le contact échoue) : "
                 "précisez-la en corrigeant la soumission.",
             ))
         if donnees.get("issue_contact") == "joint" and not donnees.get("module_suivi/situation"):
             alertes.append(("attention", "Contact joint mais aucune situation actuelle n'est renseignée."))
-        if _vers_bool_oui_non(donnees.get("bascule/faire_satisfaction")) and _resoudre_cycle(donnees.get("bascule/cycle")) is None:
+        if soumission.type_formulaire == "suivi" and (
+            _vers_bool_oui_non(donnees.get("bascule/faire_satisfaction"))
+            and _resoudre_cycle(donnees.get("bascule/cycle")) is None
+        ):
             alertes.append(("erreur", "Module satisfaction réalisé mais le cycle d'enquête est absent ou inconnu."))
     else:
         institution = _resoudre_institution(donnees.get("identification/institution"))
