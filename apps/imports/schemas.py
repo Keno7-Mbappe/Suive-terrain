@@ -45,6 +45,29 @@ INSTITUTIONS = [
     ("DGFP", "DGFP"),
     ("ANEFIP", "ANEFIP"),
 ]
+# Choix propres au questionnaire allégé de la vague 1 (absents du formulaire "suivi").
+PARCOURS_VAGUE1 = [
+    ("formation", "Formation du projet, avec ou sans stage ensuite"),
+    ("stage_direct", "Placement direct en stage, sans formation du projet"),
+]
+STATUTS_STAGE_VAGUE1 = [
+    ("acheve", "Achevé"),
+    ("en_cours", "En cours"),
+]
+PAYS_ORIGINE_VAGUE1 = [
+    ("somalie", "Somalie"),
+    ("ethiopie", "Éthiopie"),
+    ("yemen", "Yémen"),
+    ("erythree", "Érythrée"),
+    ("autre", "Autre"),
+]
+TYPE_HANDICAP_VAGUE1 = [
+    ("moteur", "Moteur"),
+    ("visuel", "Visuel"),
+    ("auditif", "Auditif"),
+    ("intellectuel", "Intellectuel"),
+    ("autre", "Autre"),
+]
 # Codes d'institution des formulaires Kobo -> valeur du champ `type` de Institution.
 TYPE_INSTITUTION_PAR_CODE = {
     "INAP": "inap", "DGFP": "dgfp", "ANEFIP": "anefip",
@@ -111,6 +134,30 @@ SECTIONS = {
             Champ("recommandations", "Recommandations d'amélioration", "texte_long"),
         ]),
     ],
+    "vague1": [
+        ("Bénéficiaire et contact", [
+            Champ("selection/id_beneficiaire", "Identifiant du bénéficiaire", "texte", obligatoire=True),
+            Champ("selection/canal", "Canal du contact", "choix", CANAUX_CONTACT, True),
+            Champ("selection/date_contact", "Date du contact", "date", obligatoire=True),
+            Champ("issue_contact", "Issue du contact", "choix", ISSUES_CONTACT, True),
+        ]),
+        ("Situation de la personne", [
+            Champ("module_suivi/parcours", "Voie d'entrée dans le projet", "choix", PARCOURS_VAGUE1),
+            Champ("module_suivi/situation", "Situation aujourd'hui", "choix", SITUATIONS_ACTUELLES),
+            Champ("module_suivi/lien_formation", "Lien avec la formation suivie", "choix", LIENS_FORMATION),
+            Champ("module_suivi/statut_stage", "Statut du stage", "choix", STATUTS_STAGE_VAGUE1),
+            Champ("module_suivi/stage_paye", "Stage payant", "choix", OUI_NON),
+        ]),
+        ("Profil", [
+            Champ("module_suivi/refugie", "Réfugié(e)", "choix", OUI_NON),
+            Champ("module_suivi/pays_origine", "Pays d'origine", "choix", PAYS_ORIGINE_VAGUE1),
+            Champ("module_suivi/handicap", "Situation de handicap", "choix", OUI_NON),
+            Champ("module_suivi/type_handicap", "Type de handicap", "choix", TYPE_HANDICAP_VAGUE1),
+        ]),
+        ("Observations de l'enquêteur", [
+            Champ("observations", "Observations", "texte_long"),
+        ]),
+    ],
 }
 
 # Champs calculés par le formulaire Kobo à partir de la liste embarquée de
@@ -119,6 +166,7 @@ RAPPEL_SUIVI = [
     ("selection/nom_prenom", "Nom et prénom (liste Kobo)"),
     ("selection/institution", "Institution (liste Kobo)"),
     ("selection/region", "Région (liste Kobo)"),
+    ("selection/domaine_formation", "Formation suivie (liste Kobo)"),
     ("selection/date_fin_formation", "Fin de formation (liste Kobo)"),
     ("selection/mois_ecoules", "Mois écoulés depuis la fin de formation"),
     ("selection/telephone", "Téléphone (liste Kobo)"),

@@ -67,12 +67,14 @@ class KoboSoumission(models.Model):
     @property
     def cle_personne(self):
         """Clé Kobo identifiant la personne (ou la structure) concernée par cette soumission."""
-        return "selection/id_beneficiaire" if self.type_formulaire == "suivi" else "identification/institution"
+        if self.type_formulaire in ("suivi", "vague1"):
+            return "selection/id_beneficiaire"
+        return "identification/institution"
 
     @property
     def personne_concernee(self):
         """Libellé court lisible : « B-2026-0001 · Prénom Nom » ou le code de l'institution."""
         donnees = self.donnees_effectives
         identifiant = donnees.get(self.cle_personne) or "—"
-        nom = donnees.get("selection/nom_prenom") if self.type_formulaire == "suivi" else ""
+        nom = donnees.get("selection/nom_prenom") if self.type_formulaire in ("suivi", "vague1") else ""
         return f"{identifiant} · {nom}" if nom else identifiant

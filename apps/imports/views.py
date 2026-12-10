@@ -99,13 +99,13 @@ class SoumissionDetailView(SoumissionScopeeMixin, View):
         soumission = self.get_soumission(pk)
         donnees = soumission.donnees_effectives
         beneficiaire = None
-        if soumission.type_formulaire == "suivi":
+        if soumission.type_formulaire in ("suivi", "vague1"):
             beneficiaire = Beneficiaire.objects.select_related("institution").filter(
                 pk=donnees.get("selection/id_beneficiaire")
             ).first()
         rappel = [
             (libelle, donnees.get(cle)) for cle, libelle in RAPPEL_SUIVI if donnees.get(cle) not in (None, "")
-        ] if soumission.type_formulaire == "suivi" else []
+        ] if soumission.type_formulaire in ("suivi", "vague1") else []
         metadonnees = [
             (libelle, donnees.get(cle)) for cle, libelle in METADONNEES if donnees.get(cle) not in (None, "")
         ]
