@@ -548,6 +548,11 @@ def _calculer_vue_ensemble():
     objectif_global = sum(i["objectif"] for i in institutions)
     certifies_global = sum(i["certifies"] for i in institutions)
     stages_global = sum(i["stages"] for i in institutions)
+    # Les stages se comptent en 2 types bien distincts (cf. demande utilisateur) : ceux qui
+    # suivent une vraie formation du projet (Insertion.situation_prof="stage", déjà dans
+    # "stages"/stages_global) et ceux qui en tiennent lieu - placement direct, sans formation
+    # du projet au préalable (Beneficiaire.est_stagiaire=True, cf. stagiaires_total ci-dessus).
+    stages_sans_formation_global = sum(i["stagiaires_total"] for i in institutions)
     beneficiaires_global = sum(profil_par_institution.get(c["code"], profil_vide)["total"] for c in institutions)
 
     def _recap(cle_obj, cle_valeur):
@@ -566,6 +571,7 @@ def _calculer_vue_ensemble():
         "beneficiaires_global": beneficiaires_global,
         "certifies_global": certifies_global,
         "stages_global": stages_global,
+        "stages_sans_formation_global": stages_sans_formation_global,
         "taux_global": _taux(certifies_global + stages_global, objectif_global),
         "institutions": institutions,
         "recap_femmes": _recap("femmes", "femmes"),

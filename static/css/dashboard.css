@@ -654,6 +654,9 @@ a { color: inherit; }
     .row-b, .row-c { min-height: 340px; }
     .row-c { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .row-c .card { min-height: 250px; }
+    .apercu-corps { display: block; }
+    .apercu-grille { margin-bottom: var(--space-4); }
+    .apercu-carte, .apercu-recap { overflow: visible; }
 }
 /* (tablette et téléphone : voir la section « Adaptation aux écrans » en fin de fichier) */
 
@@ -893,49 +896,73 @@ body:has(.login-wrapper) {
 }
 
 /* ---------------------------------------------------------------------
-   Vue d'ensemble (page d'accueil après connexion) : bandeau sombre + avancement
-   de l'objectif de formation, global puis par institution.
+   Vue d'ensemble (page d'accueil après connexion) : couverture institutionnelle
+   bleu marine (bandeau + logos partenaires) puis avancement de l'objectif de
+   formation, global puis par institution - sur un seul écran (.apercu-ecran).
 ------------------------------------------------------------------------ */
-.apercu-hero {
-    margin: 0 0 var(--space-5); padding: 34px 36px; border-radius: var(--radius-lg);
-    background: linear-gradient(160deg, var(--brand-600) 0%, var(--ink) 100%);
-    text-align: center; color: #fff;
+body.apercu-ecran {
+    background:
+        radial-gradient(1100px 650px at 102% -10%, rgba(62,102,144,.55), transparent 60%),
+        radial-gradient(900px 620px at -4% 108%, rgba(30,77,143,.45), transparent 62%),
+        linear-gradient(165deg, var(--brand-600) 0%, var(--ink) 88%);
+    background-attachment: fixed;
 }
+
+.apercu-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap;
+    margin: 0 0 var(--space-4); padding: 4px 4px 20px; border-bottom: 1px solid rgba(255,255,255,.16);
+}
+.apercu-topbar-texte { color: #fff; }
 .apercu-hero-eyebrow {
-    margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
     color: var(--peach-300);
 }
-.apercu-hero-titre { margin: 0 0 8px; font-size: 32px; font-weight: 600; color: var(--peach-100); letter-spacing: -0.005em; }
+.apercu-hero-titre { margin: 0 0 6px; font-size: 30px; font-weight: 600; color: var(--peach-100); letter-spacing: -0.005em; font-family: var(--font-display); }
 .apercu-hero-sous { margin: 0; font-size: 14px; color: rgba(255,255,255,.72); }
+.apercu-logos {
+    display: flex; align-items: center; gap: 16px; flex-shrink: 0; flex-wrap: wrap;
+    padding: 12px 20px; background: #fff; border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+}
+.apercu-logos img { height: 38px; width: auto; max-width: 108px; object-fit: contain; display: block; }
 
-.apercu-objectif h3 { display: flex; align-items: center; gap: 8px; }
-.apercu-objectif h3::before { content: none; }
-.apercu-objectif-texte { margin: 2px 0 20px; font-size: 15px; font-weight: 650; color: var(--ink); }
-.apercu-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: 16px; }
-.apercu-stat { display: flex; align-items: center; gap: 10px; }
-.apercu-stat-icone {
-    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+.apercu-kpibar {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 15px 8px; margin: 0 0 var(--space-4); box-shadow: var(--shadow-md);
+}
+.apercu-kpi {
+    display: flex; align-items: center; gap: 10px; padding: 0 14px; border-left: 1px solid var(--border);
+    min-width: 0;
+}
+.apercu-kpi:first-child { border-left: none; }
+.apercu-kpi-icone {
+    width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
     background: var(--peach-100); color: var(--brand-ink);
 }
-.apercu-stat-icone svg { width: 17px; height: 17px; }
-.apercu-stat-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.apercu-stat-texte small { font-size: 11.5px; color: var(--ink-muted); }
-.apercu-stat-texte strong { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1; }
-.apercu-stat-bonne { color: var(--good-ink); }
-.apercu-barre { height: 10px; }
-.apercu-barre .meter-fill { background: linear-gradient(90deg, var(--good), var(--good-ink)); }
+.apercu-kpi-icone svg { width: 16px; height: 16px; }
+.apercu-kpi-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.apercu-kpi-texte small { font-size: 10px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .03em; line-height: 1.2; }
+.apercu-kpi-texte strong { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.apercu-kpi-bonne .apercu-kpi-texte strong { color: var(--good-ink); }
 
 .apercu-fleches { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: 34px; margin: 2px 0 var(--space-4); }
-.apercu-fleche-tronc { position: absolute; top: 0; left: 16.667%; right: 16.667%; height: 1.5px; background: var(--border-strong); }
+/* Sur le fond bleu marine de la page (cf. body.apercu-ecran), les couleurs
+   d'institution "pleines" (utilisées ailleurs sur fond blanc) manquent de
+   contraste : teintes éclaircies, réservées à ces flèches. */
+.apercu-fleche-tronc { position: absolute; top: 0; left: 16.667%; right: 16.667%; height: 1.5px; background: rgba(255,255,255,.3); }
 .apercu-fleche { justify-self: center; width: 2px; height: 26px; background: currentColor; }
 .apercu-fleche::after {
     content: ""; display: block; width: 0; height: 0; transform: translate(-4px, -1px);
     border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid currentColor;
 }
-.apercu-fleche[data-institution="dgfp"] { color: var(--inst-dgfp); }
-.apercu-fleche[data-institution="inap"] { color: var(--inst-inap); }
-.apercu-fleche[data-institution="anefip"] { color: var(--inst-anefip); }
+.apercu-fleche[data-institution="dgfp"] { color: var(--brand-300); }
+.apercu-fleche[data-institution="inap"] { color: #FFB673; }
+.apercu-fleche[data-institution="anefip"] { color: #FDA4AF; }
 
+/* Corps de la page : la grille des 3 institutions et celle des 3 cartes
+   récapitulatives (Femmes/Réfugiés/Handicap) se partagent l'espace vertical
+   restant (cf. .apercu-ecran plus bas) plutôt que de s'empiler librement. */
+.apercu-corps { display: flex; flex-direction: column; gap: var(--space-4); }
 .apercu-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .apercu-carte[data-institution="dgfp"] { --inst-color: var(--inst-dgfp); }
 .apercu-carte[data-institution="inap"] { --inst-color: var(--inst-inap); }
@@ -943,14 +970,14 @@ body:has(.login-wrapper) {
 .apercu-carte .card-icon { background: var(--inst-color); color: #fff; }
 
 .apercu-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 8px; }
-.apercu-carte-avec-stages .apercu-trio { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .apercu-trio div { display: flex; flex-direction: column; gap: 2px; }
+/* Duo "stages" (avec/sans formation) : réutilise le composant .duo générique
+   (déjà utilisé dans la carte Satisfaction), coloré à la teinte de l'institution. */
+.apercu-duo-stages strong { color: var(--inst-color); }
 .apercu-trio span { font-size: 10.5px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .05em; }
 .apercu-trio strong { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
 .apercu-barre-principale { height: 8px; }
 .apercu-carte .meter-track .meter-fill { background: var(--inst-color); }
-.apercu-reste-texte { margin: 8px 0 18px; font-size: 12.5px; color: var(--ink-muted); }
-.apercu-reste-texte strong { color: var(--ink); font-family: var(--font-display); }
 
 .apercu-section-titre {
     display: flex; align-items: center; gap: 7px; margin: 4px 0 10px; padding-top: 14px; border-top: 1px dashed var(--border-strong);
@@ -975,8 +1002,8 @@ body:has(.login-wrapper) {
 
 /* Cartes recapitulatives (total des 3 institutions) : une couleur fixe par public
    prioritaire, sans rapport avec les couleurs d'institution. */
-.apercu-recap-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
-.apercu-recap { border-top: 4px solid var(--recap-color); padding-top: 18px; }
+.apercu-recap-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.apercu-recap { border: 2px solid var(--recap-color); }
 .apercu-recap[data-recap="femmes"] { --recap-color: #D6336C; }
 .apercu-recap[data-recap="refugies"] { --recap-color: #7C3AED; }
 .apercu-recap[data-recap="handicap"] { --recap-color: #B45309; }
@@ -1000,26 +1027,27 @@ body:has(.login-wrapper) {
    conséquence. En dessous de 1281 px de large ou 660 px de haut, la règle
    générale .vue-ecran bascule déjà en page défilante (cf. plus bas dans ce
    fichier) : rien à dupliquer ici pour ce cas. */
-.apercu-ecran .apercu-grille { flex: 1; min-height: 0; }
-.apercu-ecran .apercu-carte { min-height: 0; overflow: hidden; }
+.apercu-ecran .apercu-corps { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr); gap: 10px; }
+.apercu-ecran .apercu-grille, .apercu-ecran .apercu-recap-grille { min-height: 0; }
+.apercu-ecran .apercu-carte, .apercu-ecran .apercu-recap { min-height: 0; overflow: hidden; }
 .apercu-ecran .apercu-aide { display: none; }
-.apercu-ecran .apercu-hero { padding: 14px 24px; }
-.apercu-ecran .apercu-hero-eyebrow { margin-bottom: 2px; }
-.apercu-ecran .apercu-hero-titre { margin-bottom: 2px; font-size: 20px; }
+.apercu-ecran .apercu-topbar { padding: 2px 2px 12px; margin-bottom: 10px; }
+.apercu-ecran .apercu-hero-titre { margin-bottom: 2px; font-size: 21px; }
 .apercu-ecran .apercu-hero-sous { font-size: 12px; }
-.apercu-ecran .apercu-objectif { padding: 12px 20px; }
-.apercu-ecran .apercu-objectif-texte { margin: 1px 0 10px; font-size: 12.5px; }
-.apercu-ecran .apercu-stats { margin-bottom: 8px; gap: 10px; }
-.apercu-ecran .apercu-stat-icone { width: 26px; height: 26px; }
-.apercu-ecran .apercu-stat-icone svg { width: 13px; height: 13px; }
-.apercu-ecran .apercu-stat-texte strong { font-size: 17px; }
+.apercu-ecran .apercu-logos { padding: 8px 14px; gap: 12px; }
+.apercu-ecran .apercu-logos img { height: 30px; }
+.apercu-ecran .apercu-kpibar { padding: 10px 6px; margin-bottom: 10px; }
+.apercu-ecran .apercu-kpi-icone { width: 26px; height: 26px; }
+.apercu-ecran .apercu-kpi-icone svg { width: 13px; height: 13px; }
+.apercu-ecran .apercu-kpi-texte strong { font-size: 18px; }
 .apercu-ecran .apercu-fleches { height: 18px; margin: 0 0 8px; }
 .apercu-ecran .apercu-fleche { height: 12px; }
-.apercu-ecran .apercu-carte { padding: 10px 14px 12px; }
+.apercu-ecran .apercu-carte { padding: 10px 14px 10px; }
 .apercu-ecran .apercu-trio { margin: 8px 0 6px; }
 .apercu-ecran .apercu-trio strong { font-size: 16px; }
-.apercu-ecran .apercu-reste-texte { margin: 5px 0 8px; }
 .apercu-ecran .apercu-section-titre { margin: 2px 0 6px; padding-top: 8px; font-size: 10px; }
+.apercu-ecran .apercu-duo-stages { margin: 2px 0 6px; }
+.apercu-ecran .apercu-duo-stages > div { padding: 4px 8px; }
 .apercu-ecran .apercu-donut-ligne { gap: 10px; margin-bottom: 2px; }
 .apercu-ecran .apercu-donut { width: 56px; height: 56px; }
 .apercu-ecran .apercu-donut::before { inset: 9px; }
@@ -1027,30 +1055,39 @@ body:has(.login-wrapper) {
 .apercu-ecran .apercu-carte .legende-liste { gap: 1px; }
 .apercu-ecran .apercu-carte .legende-liste li { font-size: 11px; }
 .apercu-ecran .apercu-meter-mini { margin-bottom: 5px; }
+.apercu-ecran .apercu-recap { padding: 10px 14px 10px; }
+.apercu-ecran .apercu-recap .card-title { font-size: 14px; }
+.apercu-ecran .apercu-recap-sous { margin: 1px 0 6px; }
+.apercu-ecran .apercu-recap-total { font-size: 24px; margin-bottom: 6px; }
+.apercu-ecran .apercu-recap-detail li { padding: 4px 0; font-size: 11.5px; }
 @media (max-height: 820px) {
-    .apercu-ecran .apercu-hero { padding: 8px 20px; }
-    .apercu-ecran .apercu-hero-eyebrow { font-size: 9.5px; }
+    .apercu-ecran .apercu-topbar { padding-bottom: 8px; margin-bottom: 6px; }
+    .apercu-ecran .apercu-hero-eyebrow { font-size: 9.5px; margin-bottom: 2px; }
     .apercu-ecran .apercu-hero-titre { font-size: 17px; }
     .apercu-ecran .apercu-hero-sous { font-size: 11px; }
-    .apercu-ecran .apercu-objectif { padding: 8px 16px; }
-    .apercu-ecran .apercu-objectif h3 { font-size: 13px; }
-    .apercu-ecran .apercu-objectif-texte { margin-bottom: 6px; font-size: 11px; }
-    .apercu-ecran .apercu-stats { gap: 6px; margin-bottom: 5px; }
-    .apercu-ecran .apercu-stat-icone { width: 22px; height: 22px; }
-    .apercu-ecran .apercu-stat-texte small { font-size: 10px; }
-    .apercu-ecran .apercu-stat-texte strong { font-size: 14px; }
-    .apercu-ecran .apercu-barre { height: 7px; }
+    .apercu-ecran .apercu-logos { padding: 6px 12px; gap: 9px; }
+    .apercu-ecran .apercu-logos img { height: 22px; }
+    .apercu-ecran .apercu-kpibar { padding: 6px 4px; margin-bottom: 6px; }
+    .apercu-ecran .apercu-kpi { padding: 0 8px; gap: 6px; }
+    .apercu-ecran .apercu-kpi-icone { width: 20px; height: 20px; }
+    .apercu-ecran .apercu-kpi-icone svg { width: 11px; height: 11px; }
+    .apercu-ecran .apercu-kpi-texte small { font-size: 9px; }
+    .apercu-ecran .apercu-kpi-texte strong { font-size: 14px; }
     .apercu-ecran .apercu-fleches { height: 12px; margin: 0 0 5px; }
     .apercu-ecran .apercu-fleche { height: 8px; }
-    .apercu-ecran .apercu-grille { gap: 8px; }
-    .apercu-ecran .apercu-carte { padding: 7px 10px 8px; border-radius: 12px; }
+    .apercu-ecran .apercu-corps { gap: 6px; }
+    .apercu-ecran .apercu-grille, .apercu-ecran .apercu-recap-grille { gap: 8px; }
+    .apercu-ecran .apercu-carte, .apercu-ecran .apercu-recap { padding: 7px 10px 8px; border-radius: 12px; }
     .apercu-ecran .card-title { font-size: 13px; }
     .apercu-ecran .apercu-trio { margin: 5px 0 4px; gap: 4px; }
     .apercu-ecran .apercu-trio span { font-size: 9px; }
     .apercu-ecran .apercu-trio strong { font-size: 13px; }
-    .apercu-ecran .apercu-reste-texte { margin: 3px 0 5px; font-size: 10.5px; }
     .apercu-ecran .apercu-section-titre { margin: 0 0 4px; padding-top: 5px; font-size: 9px; }
     .apercu-ecran .apercu-section-titre svg { width: 11px; height: 11px; }
+    .apercu-ecran .apercu-duo-stages { margin: 0 0 4px; }
+    .apercu-ecran .apercu-duo-stages > div { padding: 2px 6px; }
+    .apercu-ecran .apercu-duo-stages span { font-size: 9px; }
+    .apercu-ecran .apercu-duo-stages strong { font-size: 13px; }
     .apercu-ecran .apercu-donut-ligne { gap: 7px; }
     .apercu-ecran .apercu-donut { width: 42px; height: 42px; }
     .apercu-ecran .apercu-donut::before { inset: 7px; }
@@ -1059,27 +1096,39 @@ body:has(.login-wrapper) {
     .apercu-ecran .apercu-puce-femmes, .apercu-ecran .apercu-puce-hommes, .apercu-ecran .apercu-puce-neutre { width: 7px; height: 7px; }
     .apercu-ecran .apercu-meter-mini { margin-bottom: 3px; }
     .apercu-ecran .meter-top { font-size: 10px; }
+    .apercu-ecran .apercu-recap-total { font-size: 19px; margin-bottom: 3px; }
+    .apercu-ecran .apercu-recap-sous { font-size: 9.5px; }
+    .apercu-ecran .apercu-recap-detail li { padding: 2px 0; font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .apercu-hero { animation: apparitionDouce .5s var(--ease-out) backwards; }
+    .apercu-topbar, .apercu-kpibar { animation: apparitionDouce .5s var(--ease-out) backwards; }
     .apercu-fleches { animation: apparition .4s var(--ease-out) .25s backwards; }
     .apercu-grille .apercu-carte:nth-child(1) { animation-delay: .3s; }
     .apercu-grille .apercu-carte:nth-child(2) { animation-delay: .38s; }
     .apercu-grille .apercu-carte:nth-child(3) { animation-delay: .46s; }
+    .apercu-recap-grille .apercu-recap:nth-child(1) { animation-delay: .4s; }
+    .apercu-recap-grille .apercu-recap:nth-child(2) { animation-delay: .46s; }
+    .apercu-recap-grille .apercu-recap:nth-child(3) { animation-delay: .52s; }
 }
 
 @media (max-width: 900px) {
-    .apercu-hero { padding: 26px 22px; }
+    .apercu-topbar { padding-bottom: 16px; }
     .apercu-hero-titre { font-size: 26px; }
-    .apercu-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+    .apercu-logos { padding: 10px 14px; }
+    .apercu-logos img { height: 30px; }
+    .apercu-kpibar { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+    .apercu-kpi:nth-child(3n+1) { border-left: none; }
     .apercu-fleches { display: none; }
-    .apercu-grille { grid-template-columns: 1fr; }
+    .apercu-grille, .apercu-recap-grille { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
-    .apercu-hero { padding: 22px 16px; border-radius: var(--radius-md); }
+    .apercu-topbar { padding-bottom: 14px; }
     .apercu-hero-titre { font-size: 22px; }
-    .apercu-stats { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .apercu-logos img { height: 24px; }
+    .apercu-kpibar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .apercu-kpi:nth-child(3n+1) { border-left: 1px solid var(--border); }
+    .apercu-kpi:nth-child(odd) { border-left: none; }
     .apercu-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 }
 
