@@ -26,7 +26,7 @@ def accueil(request):
     identifiant = request.session.get(CLE_SESSION)
     if not identifiant:
         return redirect("portail_enqueteurs:connexion")
-    lien_formulaire = f"{settings.KOBO_FORM_URL_VAGUE1}?d[/data/enqueteur]={quote(identifiant)}"
+    lien_formulaire = f"{settings.KOBO_FORM_URL_VAGUE1}?d[enqueteur]={quote(identifiant)}"
     return render(request, "portail_enqueteurs/accueil.html", {
         "identifiant": identifiant,
         "lien_formulaire": lien_formulaire,

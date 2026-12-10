@@ -182,7 +182,7 @@ KOBO_ASSET_UID_SATISFACTION_INSTITUTION = os.environ.get("KOBO_ASSET_UID_SATISFA
 # bénéficiaires filtrée par enquêteur via choice_filter sur la colonne "enqueteur".
 KOBO_ASSET_UID_VAGUE1 = os.environ.get("KOBO_ASSET_UID_VAGUE1", "")
 # Lien public Enketo du formulaire vague 1 : utilisé par apps.portail_enqueteurs pour
-# pré-remplir le champ "enqueteur" (?d[/data/enqueteur]=...) après connexion au portail.
+# pré-remplir le champ "enqueteur" (?d[enqueteur]=...) après connexion au portail.
 KOBO_FORM_URL_VAGUE1 = os.environ.get("KOBO_FORM_URL_VAGUE1", "https://ee.kobotoolbox.org/63MJ3mxt")
 
 REST_FRAMEWORK = {

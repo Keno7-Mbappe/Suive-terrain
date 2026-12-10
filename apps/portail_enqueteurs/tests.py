@@ -43,7 +43,7 @@ class ConnexionPortailEnqueteursTests(TestCase):
         session[CLE_SESSION] = "dgfp1"
         session.save()
         reponse = self.client.get(reverse("portail_enqueteurs:accueil"))
-        self.assertContains(reponse, "d[/data/enqueteur]=dgfp1")
+        self.assertContains(reponse, "d[enqueteur]=dgfp1")
 
     def test_deconnexion_efface_la_session(self):
         session = self.client.session
