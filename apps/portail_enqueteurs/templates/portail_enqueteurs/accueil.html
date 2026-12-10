@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Espace enquêteur &ndash; PDCED Skills{% endblock %}
+{% block body_class %}page-connexion{% endblock %}
+{% block content %}
+<div class="login-wrapper">
+    <div class="login-brand">
+        <span class="login-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg></span>
+        <strong>PDCED &ndash; Skills</strong>
+    </div>
+    <h1>Connecté : {{ identifiant }}</h1>
+    <p>Ouvrez une nouvelle fiche pour chaque appel. Votre identifiant est déjà pré-rempli dans le formulaire.</p>
+    <a href="{{ lien_formulaire }}" target="_blank" rel="noopener" class="bouton-cta">Nouvelle fiche bénéficiaire</a>
+    <form method="post" action="{% url 'portail_enqueteurs:deconnexion' %}">
+        {% csrf_token %}
+        <button type="submit" class="bouton-secondaire">Se déconnecter</button>
+    </form>
+</div>
+{% endblock %}

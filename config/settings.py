@@ -58,6 +58,7 @@ INSTALLED_APPS = [
     "apps.dashboard",
     "apps.reporting",
     "apps.journal",
+    "apps.portail_enqueteurs",
 ]
 
 MIDDLEWARE = [
@@ -180,6 +181,9 @@ KOBO_ASSET_UID_SATISFACTION_INSTITUTION = os.environ.get("KOBO_ASSET_UID_SATISFA
 # décembre 2026 (kobo_forms/enquete_terrain_vague1.xlsx) - liste des 1694
 # bénéficiaires filtrée par enquêteur via choice_filter sur la colonne "enqueteur".
 KOBO_ASSET_UID_VAGUE1 = os.environ.get("KOBO_ASSET_UID_VAGUE1", "")
+# Lien public Enketo du formulaire vague 1 : utilisé par apps.portail_enqueteurs pour
+# pré-remplir le champ "enqueteur" (?d[/data/enqueteur]=...) après connexion au portail.
+KOBO_FORM_URL_VAGUE1 = os.environ.get("KOBO_FORM_URL_VAGUE1", "https://ee.kobotoolbox.org/63MJ3mxt")
 
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],

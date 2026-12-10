@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Connexion enquêteur &ndash; PDCED Skills{% endblock %}
+{% block body_class %}page-connexion{% endblock %}
+{% block content %}
+<div class="login-wrapper">
+    <div class="login-brand">
+        <span class="login-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg></span>
+        <strong>PDCED &ndash; Skills</strong>
+    </div>
+    <h1>Espace enquêteur</h1>
+    {% if erreur %}
+    <div class="form-alert">{{ erreur }}</div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <label for="id_identifiant">Identifiant</label>
+        <select name="identifiant" id="id_identifiant" required autofocus>
+            <option value="" disabled selected>Choisissez votre identifiant</option>
+            {% for identifiant in identifiants %}
+            <option value="{{ identifiant }}">{{ identifiant }}</option>
+            {% endfor %}
+        </select>
+        <label for="id_mot_de_passe">Mot de passe</label>
+        <input type="password" name="mot_de_passe" id="id_mot_de_passe" required>
+        <button type="submit">Se connecter</button>
+    </form>
+</div>
+{% endblock %}

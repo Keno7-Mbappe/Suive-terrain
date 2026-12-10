@@ -846,17 +846,21 @@ body:has(.login-wrapper) {
 .login-logo svg { width: 21px; height: 21px; }
 .login-wrapper h1 { font-size: 24px; margin: 0 0 22px; font-weight: 600; letter-spacing: -0.005em; }
 .login-wrapper label { display: block; font-size: 12px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
-.login-wrapper input {
+.login-wrapper input, .login-wrapper select {
     width: 100%; padding: 12px 14px; margin-bottom: 16px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-strong);
-    font-size: 14.5px; font-family: inherit; transition: border-color .15s ease, box-shadow .15s ease;
+    font-size: 14.5px; font-family: inherit; transition: border-color .15s ease, box-shadow .15s ease; background: #fff;
 }
-.login-wrapper input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3.5px rgba(30,77,143,.18); }
+.login-wrapper input:focus, .login-wrapper select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3.5px rgba(30,77,143,.18); }
 .login-wrapper button {
     width: 100%; padding: 13px; border-radius: 999px; border: none; cursor: pointer; font-family: inherit;
     background: linear-gradient(135deg, var(--brand-400), var(--brand-600)); color: #fff; font-weight: 700; font-size: 14.5px;
     box-shadow: 0 10px 22px -8px rgba(23,59,109,.75); transition: transform .15s ease;
 }
 .login-wrapper button:hover { transform: translateY(-1px); }
+.login-wrapper a.bouton-cta {
+    display: block; text-align: center; text-decoration: none; margin-bottom: 16px; box-sizing: border-box;
+}
+.login-wrapper button.bouton-secondaire { background: #fff; color: var(--brand-ink); border: 1.5px solid var(--border-strong); box-shadow: none; }
 .login-retour { margin: 18px 0 0; text-align: center; font-size: 13px; }
 .login-retour a { color: var(--brand-ink); font-weight: 650; text-decoration: none; }
 .login-retour a:hover { text-decoration: underline; }
