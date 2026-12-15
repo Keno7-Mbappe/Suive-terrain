@@ -1,5 +1,10 @@
+from unittest import mock
+
 from django.test import TestCase
 from django.urls import reverse
+
+from apps.beneficiaires.models import Beneficiaire
+from apps.referentiels.models import Institution
 
 from .models import CompteEnqueteur
 from .views import CLE_SESSION
@@ -38,12 +43,14 @@ class ConnexionPortailEnqueteursTests(TestCase):
         reponse = self.client.get(reverse("portail_enqueteurs:accueil"))
         self.assertRedirects(reponse, reverse("portail_enqueteurs:connexion"))
 
-    def test_accueil_affiche_le_lien_kobo_prerempli_avec_lidentifiant(self):
+    def test_accueil_renvoie_vers_la_nouvelle_fiche_interne(self):
         session = self.client.session
         session[CLE_SESSION] = "dgfp1"
         session.save()
         reponse = self.client.get(reverse("portail_enqueteurs:accueil"))
-        self.assertContains(reponse, "d[enqueteur]=dgfp1")
+        self.assertContains(reponse, reverse("portail_enqueteurs:nouvelle_fiche"))
+        # Plus de lien Kobo public avec l'identifiant exposé et modifiable dans l'URL.
+        self.assertNotContains(reponse, "d[enqueteur]")
 
     def test_deconnexion_efface_la_session(self):
         session = self.client.session
@@ -52,3 +59,57 @@ class ConnexionPortailEnqueteursTests(TestCase):
         reponse = self.client.post(reverse("portail_enqueteurs:deconnexion"))
         self.assertRedirects(reponse, reverse("portail_enqueteurs:connexion"))
         self.assertNotIn(CLE_SESSION, self.client.session)
+
+
+class NouvelleFicheVague1Tests(TestCase):
+    def setUp(self):
+        self.institution = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
+        self.benef_dgfp1 = Beneficiaire.objects.create(
+            nom="Ali", prenom="Amina", region="djibouti", institution=self.institution,
+            enqueteur_vague1="dgfp1",
+        )
+        self.benef_inap1 = Beneficiaire.objects.create(
+            nom="Awaleh", prenom="Houssein", region="djibouti", institution=self.institution,
+            enqueteur_vague1="inap1",
+        )
+
+    def _connecter(self, identifiant):
+        session = self.client.session
+        session[CLE_SESSION] = identifiant
+        session.save()
+
+    def test_redirige_vers_connexion_si_pas_connecte(self):
+        reponse = self.client.get(reverse("portail_enqueteurs:nouvelle_fiche"))
+        self.assertRedirects(reponse, reverse("portail_enqueteurs:connexion"))
+
+    def test_le_formulaire_ne_propose_que_les_beneficiaires_assignes_a_cet_enqueteur(self):
+        self._connecter("dgfp1")
+        reponse = self.client.get(reverse("portail_enqueteurs:nouvelle_fiche"))
+        self.assertContains(reponse, "Amina")
+        self.assertNotContains(reponse, "Houssein")
+
+    def test_la_soumission_est_envoyee_avec_lidentifiant_de_la_session_pas_celui_du_formulaire(self):
+        self._connecter("dgfp1")
+        with mock.patch("apps.portail_enqueteurs.views.soumettre_vague1") as soumettre:
+            reponse = self.client.post(reverse("portail_enqueteurs:nouvelle_fiche"), {
+                "beneficiaire": self.benef_dgfp1.pk,
+                "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "joint",
+                "situation": "emploi", "lien_formation": "direct",
+                # Tentative d'injection : ce champ n'existe pas dans le formulaire,
+                # il ne doit avoir strictement aucun effet sur l'appel à Kobo.
+                "enqueteur": "inap1",
+            })
+        self.assertRedirects(reponse, reverse("portail_enqueteurs:nouvelle_fiche"))
+        soumettre.assert_called_once()
+        identifiant_envoye = soumettre.call_args.args[0]
+        self.assertEqual(identifiant_envoye, "dgfp1")
+
+    def test_impossible_de_soumettre_pour_un_beneficiaire_dun_autre_enqueteur(self):
+        self._connecter("dgfp1")
+        with mock.patch("apps.portail_enqueteurs.views.soumettre_vague1") as soumettre:
+            reponse = self.client.post(reverse("portail_enqueteurs:nouvelle_fiche"), {
+                "beneficiaire": self.benef_inap1.pk,  # pas le sien
+                "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "injoignable",
+            })
+        self.assertEqual(reponse.status_code, 200)  # ré-affiche le formulaire, erreur de validation
+        soumettre.assert_not_called()

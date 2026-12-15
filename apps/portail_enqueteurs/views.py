@@ -1,9 +1,15 @@
-from urllib.parse import quote
+import logging
 
-from django.conf import settings
+from django.contrib import messages
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
+from apps.imports.services import soumettre_vague1
+
+from .forms import FicheSuiviVague1Form
 from .models import CompteEnqueteur
+
+logger = logging.getLogger(__name__)
 
 CLE_SESSION = "identifiant_enqueteur_vague1"
 
@@ -26,10 +32,40 @@ def accueil(request):
     identifiant = request.session.get(CLE_SESSION)
     if not identifiant:
         return redirect("portail_enqueteurs:connexion")
-    lien_formulaire = f"{settings.KOBO_FORM_URL_VAGUE1}?d[enqueteur]={quote(identifiant)}"
-    return render(request, "portail_enqueteurs/accueil.html", {
-        "identifiant": identifiant,
-        "lien_formulaire": lien_formulaire,
+    return render(request, "portail_enqueteurs/accueil.html", {"identifiant": identifiant})
+
+
+def nouvelle_fiche(request):
+    """Remplace l'ancien lien Kobo public pré-rempli par URL (?d[enqueteur]=...,
+    modifiable par quiconque dans la barre d'adresse) : la fiche est saisie ici,
+    et c'est le serveur qui construit et envoie la soumission à Kobo avec
+    l'identifiant de CETTE session authentifiée - jamais une valeur fournie par
+    le formulaire ou l'URL."""
+    identifiant = request.session.get(CLE_SESSION)
+    if not identifiant:
+        return redirect("portail_enqueteurs:connexion")
+
+    if request.method == "POST":
+        form = FicheSuiviVague1Form(request.POST, identifiant_enqueteur=identifiant)
+        if form.is_valid():
+            try:
+                soumettre_vague1(identifiant, form.cleaned_data.pop("beneficiaire"), form.cleaned_data)
+            except Exception:
+                logger.exception("Échec d'envoi d'une soumission vague1 (enquêteur %s)", identifiant)
+                messages.error(
+                    request,
+                    "Impossible d'envoyer la fiche à Kobo pour le moment (connexion ou serveur Kobo "
+                    "indisponible). Rien n'a été perdu : réessayez dans quelques instants.",
+                )
+            else:
+                messages.success(request, "Fiche envoyée.")
+                return redirect("portail_enqueteurs:nouvelle_fiche")
+    else:
+        form = FicheSuiviVague1Form(identifiant_enqueteur=identifiant)
+
+    return render(request, "crud/form.html", {
+        "form": form, "identifiant": identifiant,
+        "titre": "Nouvelle fiche bénéficiaire", "retour_url": reverse("portail_enqueteurs:accueil"),
     })
 
 

@@ -8,8 +8,8 @@
         <strong>PDCED &ndash; Skills</strong>
     </div>
     <h1>Connecté : {{ identifiant }}</h1>
-    <p>Ouvrez une nouvelle fiche pour chaque appel. Votre identifiant est déjà pré-rempli dans le formulaire.</p>
-    <a href="{{ lien_formulaire }}" target="_blank" rel="noopener" class="bouton-cta">Nouvelle fiche bénéficiaire</a>
+    <p>Ouvrez une nouvelle fiche pour chaque appel. Votre identifiant est automatiquement associé à la fiche, sans que vous ayez à le saisir.</p>
+    <a href="{% url 'portail_enqueteurs:nouvelle_fiche' %}" class="bouton-cta">Nouvelle fiche bénéficiaire</a>
     <form method="post" action="{% url 'portail_enqueteurs:deconnexion' %}">
         {% csrf_token %}
         <button type="submit" class="bouton-secondaire">Se déconnecter</button>

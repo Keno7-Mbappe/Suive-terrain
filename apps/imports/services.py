@@ -19,6 +19,9 @@ exactement à ceux du XLSForm généré par `generate_kobo_xlsforms`.
 """
 
 import logging
+import uuid
+from datetime import date as date_cls
+from xml.sax.saxutils import escape
 
 import requests
 from django.conf import settings
@@ -31,6 +34,7 @@ from apps.referentiels.models import CycleEnquete, Institution
 from apps.satisfactions.models import Satisfaction, SatisfactionInstitution
 from apps.suivis.models import SECTEURS, Suivi
 
+from .kobo_beneficiaires import ligne_beneficiaire
 from .models import TYPES_FORMULAIRE, KoboSoumission
 from .schemas import TYPE_INSTITUTION_PAR_CODE
 
@@ -191,6 +195,110 @@ def fetch_kobo_submissions(asset_uid):
         yield from payload.get("results", [])
         url = payload.get("next")
         params = None  # l'URL "next" contient déjà les paramètres de pagination
+
+
+def _calculer_vague(date_fin_formation_iso):
+    """Reproduit exactement le calcul fait par le formulaire Kobo (champs
+    "calculate" mois_ecoules/vague de kobo_forms/enquete_terrain_vague1.xlsx) :
+    pas une question posée à l'enquêteur, un calcul à partir de la fin de la
+    dernière formation du bénéficiaire."""
+    date_fin = parse_date(date_fin_formation_iso or "")
+    if date_fin is None:
+        return "", ""
+    mois_ecoules = int((date_cls.today() - date_fin).days / 30.4)
+    if mois_ecoules >= 12:
+        vague = "M+12"
+    elif mois_ecoules >= 6:
+        vague = "M+6"
+    else:
+        vague = "M+3"
+    return str(mois_ecoules), vague
+
+
+def _xml_element(nom, valeur):
+    return f"<{nom}>{escape(str(valeur or ''))}</{nom}>"
+
+
+def _construire_xml_vague1(asset_uid, version_id, identifiant_enqueteur, beneficiaire, reponses):
+    """Construit la soumission au format XML attendu par Kobo (même structure que
+    produirait le formulaire Enketo), avec "enqueteur" fixé depuis la session
+    authentifiée du portail - jamais depuis une donnée fournie par le navigateur,
+    contrairement à l'ancien lien Kobo public (?d[enqueteur]=...), modifiable par
+    quiconque dans la barre d'adresse."""
+    rappel = ligne_beneficiaire(beneficiaire)
+    mois_ecoules, vague = _calculer_vague(rappel["date_fin_formation"])
+    maintenant = timezone.now().isoformat()
+
+    selection = "".join([
+        _xml_element("id_beneficiaire", beneficiaire.pk),
+        _xml_element("nom_prenom", rappel["nom_prenom"]),
+        _xml_element("institution", rappel["institution"]),
+        _xml_element("region", rappel["region"]),
+        _xml_element("domaine_formation", rappel["domaine_formation"]),
+        _xml_element("date_fin_formation", rappel["date_fin_formation"]),
+        _xml_element("telephone", rappel["telephone"]),
+        _xml_element("mois_ecoules", mois_ecoules),
+        _xml_element("vague", vague),
+        _xml_element("canal", reponses.get("canal")),
+        _xml_element("date_contact", reponses.get("date_contact")),
+    ])
+    module_suivi = "".join([
+        _xml_element("parcours", reponses.get("parcours")),
+        _xml_element("situation", reponses.get("situation")),
+        _xml_element("lien_formation", reponses.get("lien_formation")),
+        _xml_element("statut_stage", reponses.get("statut_stage")),
+        _xml_element("stage_paye", reponses.get("stage_paye")),
+        _xml_element("refugie", reponses.get("refugie")),
+        _xml_element("pays_origine", reponses.get("pays_origine")),
+        _xml_element("handicap", reponses.get("handicap")),
+        _xml_element("type_handicap", reponses.get("type_handicap")),
+    ])
+    return (
+        "<?xml version='1.0' encoding='UTF-8' ?>"
+        f'<data id="{escape(asset_uid)}" version="{escape(version_id)}">'
+        + _xml_element("horodatage_debut", maintenant)
+        + _xml_element("horodatage_fin", maintenant)
+        + _xml_element("date_du_jour", date_cls.today().isoformat())
+        + _xml_element("appareil", "portail-django")
+        + _xml_element("enqueteur", identifiant_enqueteur)
+        + f"<selection>{selection}</selection>"
+        + _xml_element("issue_contact", reponses.get("issue_contact"))
+        + f"<module_suivi>{module_suivi}</module_suivi>"
+        + _xml_element("observations", reponses.get("observations"))
+        + f"<meta><instanceID>uuid:{uuid.uuid4()}</instanceID></meta>"
+        + "</data>"
+    )
+
+
+def soumettre_vague1(identifiant_enqueteur, beneficiaire, reponses):
+    """Construit et envoie à Kobo (API OpenRosa, exactement comme le ferait le
+    formulaire Enketo) une soumission "vague1" pour `beneficiaire`, avec
+    `identifiant_enqueteur` pris de la session Django authentifiée du portail
+    enquêteurs. Lève une exception explicite si Kobo refuse ou est injoignable
+    (apps.portail_enqueteurs.views l'affiche à l'enquêteur sans rien enregistrer)."""
+    if not settings.KOBO_API_TOKEN or not settings.KOBO_ASSET_UID_VAGUE1:
+        raise RuntimeError("KOBO_API_TOKEN et KOBO_ASSET_UID_VAGUE1 doivent être renseignés.")
+
+    base = settings.KOBO_API_BASE_URL.rstrip("/")
+    asset_url = f"{base}/api/v2/assets/{settings.KOBO_ASSET_UID_VAGUE1}/"
+    headers = _kobo_headers()
+    reponse = requests.get(asset_url, headers=headers, params={"format": "json"}, timeout=30)
+    reponse.raise_for_status()
+    version_id = reponse.json()["deployed_version_id"]
+
+    xml = _construire_xml_vague1(
+        settings.KOBO_ASSET_UID_VAGUE1, version_id, identifiant_enqueteur, beneficiaire, reponses,
+    )
+
+    base_kc = base.replace("kf.", "kc.", 1)
+    url_soumission = f"{base_kc}/{settings.KOBO_OWNER_USERNAME}/submission"
+    reponse = requests.post(
+        url_soumission, headers=headers,
+        files={"xml_submission_file": ("soumission.xml", xml.encode("utf-8"), "text/xml")},
+        timeout=60,
+    )
+    if reponse.status_code not in (201, 202):
+        raise RuntimeError(f"Kobo a refusé la soumission ({reponse.status_code}) : {reponse.text[:500]}")
 
 
 def sync_form(type_formulaire):

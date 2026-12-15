@@ -429,3 +429,90 @@ class PublierBeneficiairesKoboTests(TestCase):
             requests.get.return_value.json.return_value = {"uid": "aTEST", "content": {"choices": []}}
             call_command("publier_beneficiaires_kobo", "--dry-run", stdout=StringIO())
             requests.patch.assert_not_called()
+
+
+class ImporterAssignationVague1Tests(TestCase):
+    def setUp(self):
+        self.institution = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
+        self.beneficiaire = Beneficiaire.objects.create(
+            nom="Ali", prenom="Amina", region="djibouti", institution=self.institution,
+        )
+
+    def test_affecte_lenqueteur_depuis_la_liste_de_choix_deployee(self):
+        asset = {"content": {"choices": [
+            {"list_name": "beneficiaire", "name": self.beneficiaire.pk, "enqueteur": "dgfp1"},
+            {"list_name": "beneficiaire", "name": "B-INCONNU", "enqueteur": "dgfp2"},
+            {"list_name": "cycle", "name": "cycle_1", "enqueteur": "ignore-moi"},
+        ]}}
+        with override_settings(KOBO_API_TOKEN="jeton", KOBO_ASSET_UID_VAGUE1="aTEST"), mock.patch(
+            "apps.imports.management.commands.importer_assignation_vague1.requests"
+        ) as requests:
+            requests.get.return_value.json.return_value = asset
+            call_command("importer_assignation_vague1", stdout=StringIO())
+
+        self.beneficiaire.refresh_from_db()
+        self.assertEqual(self.beneficiaire.enqueteur_vague1, "dgfp1")
+
+
+class SoumettreVague1Tests(TestCase):
+    """Le cœur du correctif de sécurité : "enqueteur" ne doit jamais pouvoir venir
+    d'autre chose que du paramètre passé par la vue (session authentifiée du
+    portail), quoi que contienne le dictionnaire de réponses du formulaire."""
+
+    def setUp(self):
+        self.institution = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
+        self.beneficiaire = Beneficiaire.objects.create(
+            nom="Ali", prenom="Amina", region="djibouti", institution=self.institution, telephone="77000000",
+        )
+        Formation.objects.create(
+            beneficiaire=self.beneficiaire, domaine="Informatique",
+            date_debut=date(2025, 1, 1), date_fin=date(2025, 6, 30),
+        )
+
+    def test_enqueteur_vient_du_parametre_jamais_des_reponses(self):
+        from .services import soumettre_vague1
+
+        with override_settings(
+            KOBO_API_TOKEN="jeton", KOBO_ASSET_UID_VAGUE1="aTEST", KOBO_OWNER_USERNAME="raliya",
+        ), mock.patch("apps.imports.services.requests") as requests:
+            requests.get.return_value.json.return_value = {"deployed_version_id": "v1"}
+            requests.post.return_value.status_code = 201
+
+            # Une valeur "enqueteur" glissée dans les réponses (tentative de triche)
+            # ne doit avoir strictement aucun effet : seul le 1er argument compte.
+            reponses = {
+                "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "joint",
+                "situation": "emploi", "lien_formation": "direct", "enqueteur": "inap1",
+            }
+            soumettre_vague1("dgfp1", self.beneficiaire, reponses)
+
+            xml_envoye = requests.post.call_args.kwargs["files"]["xml_submission_file"][1].decode("utf-8")
+            self.assertIn("<enqueteur>dgfp1</enqueteur>", xml_envoye)
+            self.assertNotIn("inap1", xml_envoye)
+            self.assertIn(f"<id_beneficiaire>{self.beneficiaire.pk}</id_beneficiaire>", xml_envoye)
+            self.assertIn('<data id="aTEST" version="v1">', xml_envoye)
+
+            url_appelee = requests.post.call_args.args[0]
+            self.assertEqual(url_appelee, "https://kc.kobotoolbox.org/raliya/submission")
+
+    def test_vague_calculee_depuis_la_fin_de_formation(self):
+        from .services import _calculer_vague
+
+        _, vague_recente = _calculer_vague(date.today().isoformat())
+        self.assertEqual(vague_recente, "M+3")
+        _, vague_ancienne = _calculer_vague("2020-01-01")
+        self.assertEqual(vague_ancienne, "M+12")
+        _, vague_absente = _calculer_vague("")
+        self.assertEqual(vague_absente, "")
+
+    def test_echec_kobo_leve_une_exception_explicite(self):
+        from .services import soumettre_vague1
+
+        with override_settings(KOBO_API_TOKEN="jeton", KOBO_ASSET_UID_VAGUE1="aTEST"), mock.patch(
+            "apps.imports.services.requests"
+        ) as requests:
+            requests.get.return_value.json.return_value = {"deployed_version_id": "v1"}
+            requests.post.return_value.status_code = 500
+            requests.post.return_value.text = "erreur serveur"
+            with self.assertRaises(RuntimeError):
+                soumettre_vague1("dgfp1", self.beneficiaire, {"canal": "telephone"})

@@ -92,6 +92,15 @@ class Beneficiaire(models.Model):
     type_handicap = models.CharField(
         "Type de handicap", max_length=20, choices=TYPES_HANDICAP, blank=True,
     )
+    # Identifiant du portail enquêteurs (apps.portail_enqueteurs.CompteEnqueteur)
+    # auquel ce bénéficiaire est nominativement affecté pour le suivi vague 1 -
+    # répartition décidée hors application (fichier de répartition fourni), pas
+    # recalculable : importée telle quelle depuis la liste déployée sur Kobo via
+    # `importer_assignation_vague1`. Vide pour un bénéficiaire non concerné par
+    # cette vague.
+    enqueteur_vague1 = models.CharField(
+        "Enquêteur assigné (vague 1)", max_length=30, blank=True, db_index=True,
+    )
 
     class Meta:
         ordering = ["-date_enregistrement"]

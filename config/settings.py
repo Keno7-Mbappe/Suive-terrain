@@ -181,9 +181,17 @@ KOBO_ASSET_UID_SATISFACTION_INSTITUTION = os.environ.get("KOBO_ASSET_UID_SATISFA
 # décembre 2026 (kobo_forms/enquete_terrain_vague1.xlsx) - liste des 1694
 # bénéficiaires filtrée par enquêteur via choice_filter sur la colonne "enqueteur".
 KOBO_ASSET_UID_VAGUE1 = os.environ.get("KOBO_ASSET_UID_VAGUE1", "")
-# Lien public Enketo du formulaire vague 1 : utilisé par apps.portail_enqueteurs pour
-# pré-remplir le champ "enqueteur" (?d[enqueteur]=...) après connexion au portail.
+# Lien public Enketo du formulaire vague 1 - conservé pour mémoire/secours
+# uniquement : la saisie passe désormais par apps.portail_enqueteurs, qui
+# soumet directement à Kobo depuis le serveur (cf. services.soumettre_vague1).
+# Le paramètre d'URL ?d[enqueteur]=... de ce lien public n'authentifie rien
+# (modifiable par quiconque dans la barre d'adresse) : ne plus s'y fier pour
+# attribuer une soumission à un enquêteur.
 KOBO_FORM_URL_VAGUE1 = os.environ.get("KOBO_FORM_URL_VAGUE1", "https://ee.kobotoolbox.org/63MJ3mxt")
+# Nom d'utilisateur du compte Kobo propriétaire du projet (visible, pas un
+# secret) : sert à construire l'URL OpenRosa de soumission directe
+# (https://kc.kobotoolbox.org/<owner>/submission), déduite de KOBO_API_BASE_URL.
+KOBO_OWNER_USERNAME = os.environ.get("KOBO_OWNER_USERNAME", "raliya")
 
 REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
