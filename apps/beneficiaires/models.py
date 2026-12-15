@@ -29,6 +29,17 @@ TYPES_HANDICAP = [
     ("autre", "Autre"),
 ]
 
+# Camp de résidence (si réfugié) - question propre au questionnaire vague 1 de
+# décembre 2026, distincte du pays d'origine (déjà demandé par le formulaire
+# "suivi") : un réfugié de Djibouti vit généralement dans l'un de ces camps.
+CAMPS_REFUGIES = [
+    ("ali_adde", "Ali Addé"),
+    ("holl_holl", "Holl-Holl"),
+    ("markazi", "Markazi"),
+    ("hors_camp", "Hors camp, en ville"),
+    ("autre", "Autre"),
+]
+
 
 def _classer_tranche_age(age):
     if age is None:
@@ -87,6 +98,9 @@ class Beneficiaire(models.Model):
     est_refugie = models.BooleanField("Réfugié", default=False)
     pays_origine = models.CharField(
         "Pays d'origine (si réfugié)", max_length=20, choices=PAYS_ORIGINE_REFUGIE, blank=True,
+    )
+    camp_refugie = models.CharField(
+        "Camp de résidence (si réfugié)", max_length=20, choices=CAMPS_REFUGIES, blank=True,
     )
     situation_handicap = models.BooleanField("Situation de handicap", default=False)
     type_handicap = models.CharField(

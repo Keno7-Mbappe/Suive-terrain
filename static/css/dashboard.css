@@ -838,12 +838,12 @@ a { color: inherit; }
 }
 .question-sous-titre { margin: -12px 0 16px; font-size: 13.5px; color: var(--ink-muted); }
 
-.fiche-etape input[type="date"], .fiche-etape select, .fiche-etape textarea {
+.fiche-etape input[type="date"], .fiche-etape input[type="text"], .fiche-etape select, .fiche-etape textarea {
     width: 100%; padding: 13px 18px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-strong);
     font-size: 16px; font-family: inherit; background: var(--surface); color: var(--ink); box-sizing: border-box;
     transition: border-color .15s ease, box-shadow .15s ease;
 }
-.fiche-etape input[type="date"]:focus, .fiche-etape select:focus, .fiche-etape textarea:focus {
+.fiche-etape input[type="date"]:focus, .fiche-etape input[type="text"]:focus, .fiche-etape select:focus, .fiche-etape textarea:focus {
     outline: none; border-color: var(--brand); box-shadow: 0 0 0 3.5px rgba(30,77,143,.18);
 }
 .fiche-etape textarea { min-height: 110px; resize: vertical; }

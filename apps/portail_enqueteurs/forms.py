@@ -1,15 +1,26 @@
 from django import forms
 
-from apps.beneficiaires.models import PAYS_ORIGINE_REFUGIE, TYPES_HANDICAP, Beneficiaire
-from apps.suivis.models import CANAUX_CONTACT, ISSUES_CONTACT, LIENS_FORMATION, SITUATIONS_ACTUELLES
+from apps.beneficiaires.models import CAMPS_REFUGIES, TYPES_HANDICAP, Beneficiaire
+from apps.suivis.models import (
+    CANAUX_CONTACT,
+    DELAIS_EMPLOI_VAGUE1,
+    ISSUES_CONTACT,
+    LIENS_FORMATION,
+    OUI_NON,
+    PROPOSITIONS_EMBAUCHE_VAGUE1,
+    SECTEURS,
+    SITUATIONS_ACTUELLES,
+    UTILITES_FORMATION_VAGUE1,
+)
 
-from apps.imports.schemas import PARCOURS_VAGUE1, STATUTS_STAGE_VAGUE1
-
-OUI_NON = [("oui", "Oui"), ("non", "Non")]
+SITUATIONS_EMPLOI = ("emploi", "auto_emploi")
+SITUATIONS_STAGE = ("stage", "stage_formation")
+SITUATIONS_SANS_EMPLOI = ("recherche", "etudes", "inactif")
 
 
 class FicheSuiviVague1Form(forms.Form):
-    """Reprend les questions du formulaire Kobo « vague 1 » (kobo_forms/enquete_terrain_vague1.xlsx)
+    """Reprend les questions du questionnaire Kobo « vague 1 » de décembre 2026
+    (Dernier kobo+repartionenqueteur/PDCED-Skills_kobo-enquete-terrain_14-12-26.xlsx)
     posées à l'enquêteur - PAS son champ "enqueteur" : celui-ci ne vient jamais du
     navigateur, uniquement de la session authentifiée du portail
     (cf. apps.imports.services.soumettre_vague1).
@@ -18,7 +29,12 @@ class FicheSuiviVague1Form(forms.Form):
     comme sur Kobo) plutôt qu'un <select> : contrairement à un <select>, un
     groupe de boutons radio ne présélectionne jamais une réponse que
     l'enquêteur n'a pas choisie - seul le bénéficiaire reste une liste
-    déroulante (avec recherche), trop longue pour des boutons."""
+    déroulante (avec recherche), trop longue pour des boutons.
+
+    Les questions réfugié/handicap ("refugie", "handicap") ne servent qu'à
+    confirmer un profil déjà connu en base (cf. gabarit fiche.html, qui ne les
+    affiche que si `beneficiaire.est_refugie`/`situation_handicap` l'indique) -
+    `clean()` applique la même règle côté serveur."""
 
     beneficiaire = forms.ModelChoiceField(
         queryset=Beneficiaire.objects.none(), label="Bénéficiaire",
@@ -30,27 +46,54 @@ class FicheSuiviVague1Form(forms.Form):
     )
     issue_contact = forms.ChoiceField(choices=ISSUES_CONTACT, label="Issue du contact", widget=forms.RadioSelect)
 
-    parcours = forms.ChoiceField(
-        choices=PARCOURS_VAGUE1, label="Voie d'entrée dans le projet", required=False, widget=forms.RadioSelect,
+    consentement = forms.ChoiceField(
+        choices=OUI_NON, label="Acceptez-vous de répondre à quelques questions ?",
+        required=False, widget=forms.RadioSelect,
     )
     situation = forms.ChoiceField(
         choices=SITUATIONS_ACTUELLES, label="Situation aujourd'hui", required=False, widget=forms.RadioSelect,
     )
+    secteur = forms.ChoiceField(
+        choices=SECTEURS, label="Secteur d'activité", required=False, widget=forms.RadioSelect,
+    )
+    entreprise = forms.CharField(
+        label="Entreprise, structure d'accueil ou activité", required=False,
+    )
     lien_formation = forms.ChoiceField(
-        choices=LIENS_FORMATION, label="Lien avec la formation ou le stage suivi", required=False,
+        choices=LIENS_FORMATION, label="Lien avec la formation suivie", required=False,
         widget=forms.RadioSelect,
     )
-    statut_stage = forms.ChoiceField(
-        choices=STATUTS_STAGE_VAGUE1, label="Le stage est-il achevé ou toujours en cours ?",
-        required=False, widget=forms.RadioSelect,
+    delai_emploi = forms.ChoiceField(
+        choices=DELAIS_EMPLOI_VAGUE1, label="Délai avant l'emploi", required=False, widget=forms.RadioSelect,
     )
     stage_paye = forms.ChoiceField(
-        choices=OUI_NON, label="Le stage est-il payant ?", required=False, widget=forms.RadioSelect,
+        choices=OUI_NON, label="Le stage est-il rémunéré ?", required=False, widget=forms.RadioSelect,
+    )
+    proposition_embauche = forms.ChoiceField(
+        choices=PROPOSITIONS_EMBAUCHE_VAGUE1, label="Proposition d'embauche à la fin du stage",
+        required=False, widget=forms.RadioSelect,
+    )
+    deja_emploi = forms.ChoiceField(
+        choices=OUI_NON, label="A déjà occupé un emploi depuis la formation ?",
+        required=False, widget=forms.RadioSelect,
+    )
+
+    utilite_formation = forms.ChoiceField(
+        choices=UTILITES_FORMATION_VAGUE1, label="La formation a-t-elle aidé à trouver/exercer un emploi ?",
+        required=False, widget=forms.RadioSelect,
+    )
+    recommande = forms.ChoiceField(
+        choices=OUI_NON, label="Recommanderait la formation à un proche ?",
+        required=False, widget=forms.RadioSelect,
+    )
+    accord_rappel = forms.ChoiceField(
+        choices=OUI_NON, label="Accepte d'être recontacté(e) aux prochaines vagues ?",
+        required=False, widget=forms.RadioSelect,
     )
 
     refugie = forms.ChoiceField(choices=OUI_NON, label="Réfugié(e) ?", required=False, widget=forms.RadioSelect)
-    pays_origine = forms.ChoiceField(
-        choices=PAYS_ORIGINE_REFUGIE, label="Pays d'origine", required=False, widget=forms.RadioSelect,
+    camp = forms.ChoiceField(
+        choices=CAMPS_REFUGIES, label="Camp de résidence", required=False, widget=forms.RadioSelect,
     )
     handicap = forms.ChoiceField(
         choices=OUI_NON, label="Situation de handicap ?", required=False, widget=forms.RadioSelect,
@@ -70,15 +113,38 @@ class FicheSuiviVague1Form(forms.Form):
             enqueteur_vague1=identifiant_enqueteur
         ).order_by("nom", "prenom")
 
+    def _obligatoire(self, cleaned, champ, message="Obligatoire pour cette situation."):
+        if not cleaned.get(champ):
+            self.add_error(champ, message)
+
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("issue_contact") == "joint" and not cleaned.get("situation"):
-            self.add_error("situation", "Obligatoire quand le contact a été joint.")
+        if cleaned.get("issue_contact") != "joint":
+            return cleaned
+
+        for champ in ("consentement", "situation", "utilite_formation", "recommande", "accord_rappel"):
+            self._obligatoire(cleaned, champ, "Obligatoire quand le contact a été joint.")
+
         situation = cleaned.get("situation")
-        if situation in ("stage", "stage_formation") and not cleaned.get("statut_stage"):
-            self.add_error("statut_stage", "Obligatoire pour un stage.")
-        if cleaned.get("refugie") == "oui" and not cleaned.get("pays_origine"):
-            self.add_error("pays_origine", "Précisez le pays d'origine.")
-        if cleaned.get("handicap") == "oui" and not cleaned.get("type_handicap"):
-            self.add_error("type_handicap", "Précisez le type de handicap.")
+        if situation in SITUATIONS_EMPLOI + SITUATIONS_STAGE:
+            self._obligatoire(cleaned, "secteur")
+            self._obligatoire(cleaned, "entreprise")
+        if situation in SITUATIONS_EMPLOI:
+            self._obligatoire(cleaned, "lien_formation")
+            self._obligatoire(cleaned, "delai_emploi")
+        if situation in SITUATIONS_STAGE:
+            self._obligatoire(cleaned, "stage_paye")
+            self._obligatoire(cleaned, "proposition_embauche")
+        if situation in SITUATIONS_SANS_EMPLOI:
+            self._obligatoire(cleaned, "deja_emploi")
+
+        beneficiaire = cleaned.get("beneficiaire")
+        if beneficiaire is not None and beneficiaire.est_refugie:
+            self._obligatoire(cleaned, "refugie", "Confirmez le statut de réfugié(e).")
+        if cleaned.get("refugie") == "oui":
+            self._obligatoire(cleaned, "camp", "Précisez le camp de résidence.")
+        if beneficiaire is not None and beneficiaire.situation_handicap:
+            self._obligatoire(cleaned, "handicap", "Confirmez la situation de handicap.")
+        if cleaned.get("handicap") == "oui":
+            self._obligatoire(cleaned, "type_handicap", "Précisez le type de handicap.")
         return cleaned

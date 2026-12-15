@@ -11,23 +11,27 @@ formulaire est préfixé à la question. Elles doivent rester alignées avec
 from collections import namedtuple
 from datetime import date
 
+from apps.beneficiaires.models import CAMPS_REFUGIES, TYPES_HANDICAP
 from apps.satisfactions.models import AMELIORATIONS_EMPLOYABILITE, UTILITE_DISPOSITIF
 from apps.suivis.models import (
     CANAUX_CONTACT,
+    DELAIS_EMPLOI_VAGUE1,
     DEMARCHES,
     ISSUES_CONTACT,
     LIENS_FORMATION,
+    OUI_NON,
+    PROPOSITIONS_EMBAUCHE_VAGUE1,
     SECTEURS,
     SITUATIONS_ACTUELLES,
     TRANCHES_REVENU,
     TYPES_ACTIVITE,
     TYPES_CONTRAT,
+    UTILITES_FORMATION_VAGUE1,
     VAGUES,
 )
 
 Champ = namedtuple("Champ", "cle libelle type choix obligatoire", defaults=(None, False))
 
-OUI_NON = [("oui", "Oui"), ("non", "Non")]
 CYCLES = [
     ("cycle_1", "Cycle 1 – novembre 2026"),
     ("cycle_2", "Cycle 2 – mai 2027"),
@@ -44,29 +48,6 @@ INSTITUTIONS = [
     ("INAP", "INAP"),
     ("DGFP", "DGFP"),
     ("ANEFIP", "ANEFIP"),
-]
-# Choix propres au questionnaire allégé de la vague 1 (absents du formulaire "suivi").
-PARCOURS_VAGUE1 = [
-    ("formation", "Formation du projet, avec ou sans stage ensuite"),
-    ("stage_direct", "Placement direct en stage, sans formation du projet"),
-]
-STATUTS_STAGE_VAGUE1 = [
-    ("acheve", "Achevé"),
-    ("en_cours", "En cours"),
-]
-PAYS_ORIGINE_VAGUE1 = [
-    ("somalie", "Somalie"),
-    ("ethiopie", "Éthiopie"),
-    ("yemen", "Yémen"),
-    ("erythree", "Érythrée"),
-    ("autre", "Autre"),
-]
-TYPE_HANDICAP_VAGUE1 = [
-    ("moteur", "Moteur"),
-    ("visuel", "Visuel"),
-    ("auditif", "Auditif"),
-    ("intellectuel", "Intellectuel"),
-    ("autre", "Autre"),
 ]
 # Codes d'institution des formulaires Kobo -> valeur du champ `type` de Institution.
 TYPE_INSTITUTION_PAR_CODE = {
@@ -142,17 +123,28 @@ SECTIONS = {
             Champ("issue_contact", "Issue du contact", "choix", ISSUES_CONTACT, True),
         ]),
         ("Situation de la personne", [
-            Champ("module_suivi/parcours", "Voie d'entrée dans le projet", "choix", PARCOURS_VAGUE1),
+            Champ("module_suivi/consentement", "Consentement à répondre", "choix", OUI_NON),
             Champ("module_suivi/situation", "Situation aujourd'hui", "choix", SITUATIONS_ACTUELLES),
+            Champ("module_suivi/secteur", "Secteur d'activité", "choix", SECTEURS),
+            Champ("module_suivi/entreprise", "Entreprise ou activité", "texte"),
             Champ("module_suivi/lien_formation", "Lien avec la formation suivie", "choix", LIENS_FORMATION),
-            Champ("module_suivi/statut_stage", "Statut du stage", "choix", STATUTS_STAGE_VAGUE1),
+            Champ("module_suivi/delai_emploi", "Délai avant l'emploi", "choix", DELAIS_EMPLOI_VAGUE1),
             Champ("module_suivi/stage_paye", "Stage payant", "choix", OUI_NON),
+            Champ("module_suivi/proposition_embauche", "Proposition d'embauche après stage", "choix",
+                  PROPOSITIONS_EMBAUCHE_VAGUE1),
+            Champ("module_suivi/deja_emploi", "A déjà occupé un emploi depuis la formation", "choix", OUI_NON),
+        ]),
+        ("Bilan de la formation", [
+            Champ("module_suivi/utilite_formation", "La formation a aidé à trouver/exercer un emploi", "choix",
+                  UTILITES_FORMATION_VAGUE1),
+            Champ("module_suivi/recommande", "Recommanderait la formation", "choix", OUI_NON),
+            Champ("module_suivi/accord_rappel", "Accord pour être recontacté", "choix", OUI_NON),
         ]),
         ("Profil", [
             Champ("module_suivi/refugie", "Réfugié(e)", "choix", OUI_NON),
-            Champ("module_suivi/pays_origine", "Pays d'origine", "choix", PAYS_ORIGINE_VAGUE1),
+            Champ("module_suivi/camp", "Camp de résidence", "choix", CAMPS_REFUGIES),
             Champ("module_suivi/handicap", "Situation de handicap", "choix", OUI_NON),
-            Champ("module_suivi/type_handicap", "Type de handicap", "choix", TYPE_HANDICAP_VAGUE1),
+            Champ("module_suivi/type_handicap", "Type de handicap", "choix", TYPES_HANDICAP),
         ]),
         ("Observations de l'enquêteur", [
             Champ("observations", "Observations", "texte_long"),
@@ -170,6 +162,8 @@ RAPPEL_SUIVI = [
     ("selection/date_fin_formation", "Fin de formation (liste Kobo)"),
     ("selection/mois_ecoules", "Mois écoulés depuis la fin de formation"),
     ("selection/telephone", "Téléphone (liste Kobo)"),
+    ("selection/est_refugie", "Réfugié connu en base (liste Kobo)"),
+    ("selection/est_handicape", "Handicap connu en base (liste Kobo)"),
 ]
 
 METADONNEES = [

@@ -151,11 +151,12 @@ KOBO_FIELDS_SATISFACTION_INSTITUTION = {
     "recommandations": "recommandations",
 }
 
-# Questionnaire allégé de la vague 1 (décembre 2026) : pas de module satisfaction,
-# et trois questions (parcours, statut_stage, stage_paye) servent uniquement à
-# guider l'enquêteur pendant l'appel - elles ne sont pas reprises dans Suivi,
-# qui n'a pas de colonne correspondante (cf. donnees_brutes pour les retrouver
-# si besoin).
+# Questionnaire vague 1 (décembre 2026) : pas de module satisfaction. "stage_paye"
+# sert uniquement à guider l'enquêteur pendant l'appel - il n'est pas repris dans
+# Suivi, qui n'a pas de colonne correspondante (cf. donnees_brutes pour le
+# retrouver si besoin). "camp" remplace "pays_origine" (question du formulaire
+# "suivi") : un réfugié à Djibouti est rattaché à un camp, pas à un pays - cf.
+# Beneficiaire.camp_refugie et _mettre_a_jour_profil_beneficiaire.
 KOBO_FIELDS_VAGUE1 = {
     "id_beneficiaire": "selection/id_beneficiaire",
     "canal": "selection/canal",
@@ -163,10 +164,19 @@ KOBO_FIELDS_VAGUE1 = {
     "vague": "selection/vague",
     "enqueteur": "enqueteur",
     "issue_contact": "issue_contact",
+    "consentement": "module_suivi/consentement",
     "situation_actuelle": "module_suivi/situation",
+    "secteur_activite": "module_suivi/secteur",
+    "entreprise": "module_suivi/entreprise",
     "lien_formation": "module_suivi/lien_formation",
+    "delai_emploi": "module_suivi/delai_emploi",
+    "proposition_embauche": "module_suivi/proposition_embauche",
+    "deja_emploi": "module_suivi/deja_emploi",
+    "utilite_formation": "module_suivi/utilite_formation",
+    "recommande": "module_suivi/recommande",
+    "accord_rappel": "module_suivi/accord_rappel",
     "refugie": "module_suivi/refugie",
-    "pays_origine": "module_suivi/pays_origine",
+    "camp": "module_suivi/camp",
     "handicap": "module_suivi/handicap",
     "type_handicap": "module_suivi/type_handicap",
 }
@@ -237,19 +247,28 @@ def _construire_xml_vague1(asset_uid, version_id, identifiant_enqueteur, benefic
         _xml_element("domaine_formation", rappel["domaine_formation"]),
         _xml_element("date_fin_formation", rappel["date_fin_formation"]),
         _xml_element("telephone", rappel["telephone"]),
+        _xml_element("est_refugie", rappel["est_refugie"]),
+        _xml_element("est_handicape", rappel["est_handicape"]),
         _xml_element("mois_ecoules", mois_ecoules),
         _xml_element("vague", vague),
         _xml_element("canal", reponses.get("canal")),
         _xml_element("date_contact", reponses.get("date_contact")),
     ])
     module_suivi = "".join([
-        _xml_element("parcours", reponses.get("parcours")),
+        _xml_element("consentement", reponses.get("consentement")),
         _xml_element("situation", reponses.get("situation")),
+        _xml_element("secteur", reponses.get("secteur")),
+        _xml_element("entreprise", reponses.get("entreprise")),
         _xml_element("lien_formation", reponses.get("lien_formation")),
-        _xml_element("statut_stage", reponses.get("statut_stage")),
+        _xml_element("delai_emploi", reponses.get("delai_emploi")),
         _xml_element("stage_paye", reponses.get("stage_paye")),
+        _xml_element("proposition_embauche", reponses.get("proposition_embauche")),
+        _xml_element("deja_emploi", reponses.get("deja_emploi")),
+        _xml_element("utilite_formation", reponses.get("utilite_formation")),
+        _xml_element("recommande", reponses.get("recommande")),
+        _xml_element("accord_rappel", reponses.get("accord_rappel")),
         _xml_element("refugie", reponses.get("refugie")),
-        _xml_element("pays_origine", reponses.get("pays_origine")),
+        _xml_element("camp", reponses.get("camp")),
         _xml_element("handicap", reponses.get("handicap")),
         _xml_element("type_handicap", reponses.get("type_handicap")),
     ])
@@ -362,13 +381,22 @@ def _mettre_a_jour_profil_beneficiaire(beneficiaire, donnees, champs):
     """Le module suivi repropose les questions réfugié/handicap (utile si
     l'information n'était pas connue à l'inscription) : met à jour la fiche
     du bénéficiaire si la question a été répondue, sans écraser une valeur
-    déjà en base quand le champ est laissé vide (question optionnelle)."""
+    déjà en base quand le champ est laissé vide (question optionnelle).
+
+    "pays_origine" (formulaire "suivi") et "camp" (formulaire "vague1") sont
+    deux questions différentes d'un même profil réfugié : `champs` ne contient
+    jamais les deux à la fois, selon le formulaire d'où vient la soumission."""
     champs_modifies = []
     refugie = _tri_etat_oui_non(donnees.get(champs["refugie"]))
     if refugie is not None:
         beneficiaire.est_refugie = refugie
-        beneficiaire.pays_origine = donnees.get(champs["pays_origine"], "") or "" if refugie else ""
-        champs_modifies += ["est_refugie", "pays_origine"]
+        champs_modifies.append("est_refugie")
+        if "pays_origine" in champs:
+            beneficiaire.pays_origine = (donnees.get(champs["pays_origine"], "") or "") if refugie else ""
+            champs_modifies.append("pays_origine")
+        if "camp" in champs:
+            beneficiaire.camp_refugie = (donnees.get(champs["camp"], "") or "") if refugie else ""
+            champs_modifies.append("camp_refugie")
     handicap = _tri_etat_oui_non(donnees.get(champs["handicap"]))
     if handicap is not None:
         beneficiaire.situation_handicap = handicap
@@ -530,10 +558,20 @@ def _integrer_vague1(soumission):
             "canal": donnees.get(champs["canal"], "") or "",
             "enqueteur": donnees.get(champs["enqueteur"], "") or "",
             "issue_contact": donnees.get(champs["issue_contact"], ""),
+            "consentement": donnees.get(champs["consentement"], "") or "",
             # "stage_formation" n'existe pas cote Insertion (cf. _integrer_insertion_vague1) :
             # on y stocke tout de meme la situation telle que repondue, pour l'historique.
             "situation_actuelle": situation or "",
+            "secteur_activite": donnees.get(champs["secteur_activite"], "") or "",
+            "entreprise": donnees.get(champs["entreprise"], "") or "",
             "lien_formation": donnees.get(champs["lien_formation"], "") or "",
+            "delai_emploi": donnees.get(champs["delai_emploi"], "") or "",
+            "proposition_embauche": donnees.get(champs["proposition_embauche"], "") or "",
+            "deja_emploi": donnees.get(champs["deja_emploi"], "") or "",
+            "utilite_formation": donnees.get(champs["utilite_formation"], "") or "",
+            "recommande": donnees.get(champs["recommande"], "") or "",
+            "accord_rappel": donnees.get(champs["accord_rappel"], "") or "",
+            "soumission_kobo": soumission,
         },
     )
 

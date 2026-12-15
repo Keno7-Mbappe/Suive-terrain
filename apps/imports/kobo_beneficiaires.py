@@ -35,6 +35,11 @@ def ligne_beneficiaire(b, toutes_formations=None):
         "domaine_formation": domaine_formation or "Non renseigné",
         "date_fin_formation": date_fin.isoformat() if date_fin else "",
         "telephone": b.telephone,
+        # Repris tels quels par le questionnaire vague 1 (décembre 2026) : les
+        # questions réfugié/handicap n'y sont posées que pour confirmer un profil
+        # déjà connu, pas pour le découvrir (cf. apps.imports.services).
+        "est_refugie": "oui" if b.est_refugie else "non",
+        "est_handicape": "oui" if b.situation_handicap else "non",
     }
 
 

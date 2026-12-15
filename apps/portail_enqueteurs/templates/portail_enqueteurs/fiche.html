@@ -29,6 +29,12 @@
                         <div><dt>Téléphone</dt><dd data-rappel="telephone"></dd></div>
                     </dl>
                 </div>
+                <!-- Alimentés par l'appel de rappel ci-dessous (pas des champs du
+                     formulaire) : pilotent l'affichage des questions réfugié/handicap,
+                     qui ne confirment un profil déjà connu que pour les personnes
+                     concernées (cf. clean() de FicheSuiviVague1Form). -->
+                <input type="hidden" name="_profil_est_refugie" id="profil-est-refugie" value="non">
+                <input type="hidden" name="_profil_est_handicape" id="profil-est-handicape" value="non">
             </div>
 
             <div class="fiche-etape">
@@ -58,13 +64,13 @@
             </div>
 
             <div class="fiche-etape" data-depend="issue_contact:joint">
-                <span class="question-label">{{ form.parcours.label }}</span>
-                <div class="choix-groupe">
-                    {% for bouton in form.parcours %}
+                <span class="question-label">{{ form.consentement.label }}</span>
+                <div class="choix-groupe choix-groupe-binaire">
+                    {% for bouton in form.consentement %}
                     <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
                     {% endfor %}
                 </div>
-                {{ form.parcours.errors }}
+                {{ form.consentement.errors }}
             </div>
 
             <div class="fiche-etape" data-depend="issue_contact:joint">
@@ -77,7 +83,23 @@
                 {{ form.situation.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint">
+            <div class="fiche-etape" data-depend="issue_contact:joint;situation:emploi,auto_emploi,stage,stage_formation">
+                <span class="question-label">{{ form.secteur.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.secteur %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.secteur.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint;situation:emploi,auto_emploi,stage,stage_formation">
+                <label class="question-label" for="id_entreprise">{{ form.entreprise.label }}</label>
+                {{ form.entreprise }}
+                {{ form.entreprise.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint;situation:emploi,auto_emploi">
                 <span class="question-label">{{ form.lien_formation.label }}</span>
                 <div class="choix-groupe">
                     {% for bouton in form.lien_formation %}
@@ -87,14 +109,14 @@
                 {{ form.lien_formation.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
-                <span class="question-label">{{ form.statut_stage.label }}</span>
+            <div class="fiche-etape" data-depend="issue_contact:joint;situation:emploi,auto_emploi">
+                <span class="question-label">{{ form.delai_emploi.label }}</span>
                 <div class="choix-groupe">
-                    {% for bouton in form.statut_stage %}
+                    {% for bouton in form.delai_emploi %}
                     <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
                     {% endfor %}
                 </div>
-                {{ form.statut_stage.errors }}
+                {{ form.delai_emploi.errors }}
             </div>
 
             <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
@@ -107,8 +129,60 @@
                 {{ form.stage_paye.errors }}
             </div>
 
+            <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
+                <span class="question-label">{{ form.proposition_embauche.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.proposition_embauche %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.proposition_embauche.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint;situation:recherche,etudes,inactif">
+                <span class="question-label">{{ form.deja_emploi.label }}</span>
+                <div class="choix-groupe choix-groupe-binaire">
+                    {% for bouton in form.deja_emploi %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.deja_emploi.errors }}
+            </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint">
+                <span class="question-label">{{ form.utilite_formation.label }}</span>
+                <p class="question-sous-titre">Cette question et les deux suivantes se posent à tout le monde.</p>
+                <div class="choix-groupe">
+                    {% for bouton in form.utilite_formation %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.utilite_formation.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint">
+                <span class="question-label">{{ form.recommande.label }}</span>
+                <div class="choix-groupe choix-groupe-binaire">
+                    {% for bouton in form.recommande %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.recommande.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint">
+                <span class="question-label">{{ form.accord_rappel.label }}</span>
+                <div class="choix-groupe choix-groupe-binaire">
+                    {% for bouton in form.accord_rappel %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.accord_rappel.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint;_profil_est_refugie:oui">
                 <span class="question-label">{{ form.refugie.label }}</span>
+                <p class="question-sous-titre">La base indique cette personne comme réfugiée : confirmez, ou corrigez si c'est faux.</p>
                 <div class="choix-groupe choix-groupe-binaire">
                     {% for bouton in form.refugie %}
                     <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
@@ -118,17 +192,18 @@
             </div>
 
             <div class="fiche-etape" data-depend="issue_contact:joint;refugie:oui">
-                <span class="question-label">{{ form.pays_origine.label }}</span>
+                <span class="question-label">{{ form.camp.label }}</span>
                 <div class="choix-groupe">
-                    {% for bouton in form.pays_origine %}
+                    {% for bouton in form.camp %}
                     <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
                     {% endfor %}
                 </div>
-                {{ form.pays_origine.errors }}
+                {{ form.camp.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint">
+            <div class="fiche-etape" data-depend="issue_contact:joint;_profil_est_handicape:oui">
                 <span class="question-label">{{ form.handicap.label }}</span>
+                <p class="question-sous-titre">La base indique cette personne en situation de handicap : confirmez, ou corrigez si c'est faux.</p>
                 <div class="choix-groupe choix-groupe-binaire">
                     {% for bouton in form.handicap %}
                     <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
@@ -170,6 +245,8 @@
     var urlRappel = "{% url 'portail_enqueteurs:rappel_beneficiaire' pk='__PK__' %}";
     var select = document.getElementById("id_beneficiaire");
     var panneau = document.getElementById("fiche-rappel");
+    var profilRefugie = document.getElementById("profil-est-refugie");
+    var profilHandicape = document.getElementById("profil-est-handicape");
 
     function formatDate(iso) {
         if (!iso) return "Non renseignée";
@@ -177,8 +254,22 @@
         return p.length === 3 ? (p[2] + "/" + p[1] + "/" + p[0]) : iso;
     }
 
+    function definirProfil(champ, valeur) {
+        if (champ.value === valeur) return;
+        champ.value = valeur;
+        // Les étapes réfugié/handicap dépendent de ces champs cachés (data-depend) :
+        // un simple changement de .value ne déclenche pas l'événement "change" dont
+        // dépend le moteur de l'assistant, contrairement à un clic sur un bouton.
+        champ.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
     function chargerRappel() {
-        if (!select.value) { panneau.hidden = true; return; }
+        if (!select.value) {
+            panneau.hidden = true;
+            definirProfil(profilRefugie, "non");
+            definirProfil(profilHandicape, "non");
+            return;
+        }
         fetch(urlRappel.replace("__PK__", encodeURIComponent(select.value)))
             .then(function (r) { if (!r.ok) throw new Error("echec"); return r.json(); })
             .then(function (donnees) {
@@ -188,8 +279,14 @@
                 panneau.querySelector('[data-rappel="date_fin_formation"]').textContent = formatDate(donnees.date_fin_formation);
                 panneau.querySelector('[data-rappel="telephone"]').textContent = donnees.telephone || "Non renseigné";
                 panneau.hidden = false;
+                definirProfil(profilRefugie, donnees.est_refugie === "oui" ? "oui" : "non");
+                definirProfil(profilHandicape, donnees.est_handicape === "oui" ? "oui" : "non");
             })
-            .catch(function () { panneau.hidden = true; });
+            .catch(function () {
+                panneau.hidden = true;
+                definirProfil(profilRefugie, "non");
+                definirProfil(profilHandicape, "non");
+            });
     }
 
     select.addEventListener("change", chargerRappel);

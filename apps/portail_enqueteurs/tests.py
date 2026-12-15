@@ -7,6 +7,7 @@ from django.urls import reverse
 from apps.beneficiaires.models import Beneficiaire
 from apps.referentiels.models import Institution
 
+from .forms import FicheSuiviVague1Form
 from .models import CompteEnqueteur
 from .views import CLE_SESSION
 
@@ -104,7 +105,9 @@ class NouvelleFicheVague1Tests(TestCase):
             reponse = self.client.post(reverse("portail_enqueteurs:nouvelle_fiche"), {
                 "beneficiaire": self.benef_dgfp1.pk,
                 "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "joint",
-                "situation": "emploi", "lien_formation": "direct",
+                "consentement": "oui", "situation": "emploi", "secteur": "commerce",
+                "entreprise": "Boutique Ali", "lien_formation": "direct", "delai_emploi": "moins_1",
+                "utilite_formation": "beaucoup", "recommande": "oui", "accord_rappel": "oui",
                 # Tentative d'injection : ce champ n'existe pas dans le formulaire,
                 # il ne doit avoir strictement aucun effet sur l'appel à Kobo.
                 "enqueteur": "inap1",
@@ -177,3 +180,72 @@ class RappelBeneficiaireTests(TestCase):
     def test_rappel_refuse_si_pas_connecte(self):
         reponse = self.client.get(reverse("portail_enqueteurs:rappel_beneficiaire", args=[self.benef_dgfp1.pk]))
         self.assertEqual(reponse.status_code, 401)
+
+
+class FicheSuiviVague1FormTests(TestCase):
+    """Les questions réfugié/handicap du questionnaire vague 1 (décembre 2026) ne
+    confirment un profil déjà connu que pour les personnes concernées : `clean()`
+    doit reproduire exactement les conditions `relevant`/`required` du XLSForm
+    (Dernier kobo+repartionenqueteur/PDCED-Skills_kobo-enquete-terrain_14-12-26.xlsx)."""
+
+    def setUp(self):
+        self.institution = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
+        self.beneficiaire = Beneficiaire.objects.create(
+            nom="Ali", prenom="Amina", region="djibouti", institution=self.institution,
+            enqueteur_vague1="dgfp1",
+        )
+        self.base = {
+            "beneficiaire": self.beneficiaire.pk,
+            "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "joint",
+            "consentement": "oui", "situation": "inactif", "deja_emploi": "non",
+            "utilite_formation": "beaucoup", "recommande": "oui", "accord_rappel": "oui",
+        }
+
+    def _form(self, **overrides):
+        donnees = {**self.base, **overrides}
+        return FicheSuiviVague1Form(donnees, identifiant_enqueteur="dgfp1")
+
+    def test_secteur_et_entreprise_obligatoires_si_en_emploi(self):
+        form = self._form(situation="emploi")
+        self.assertFalse(form.is_valid())
+        self.assertIn("secteur", form.errors)
+        self.assertIn("entreprise", form.errors)
+        self.assertIn("lien_formation", form.errors)
+        self.assertIn("delai_emploi", form.errors)
+
+    def test_formulaire_valide_si_toutes_les_questions_pertinentes_repondues(self):
+        form = self._form(
+            situation="emploi", secteur="commerce", entreprise="Boutique Ali",
+            lien_formation="direct", delai_emploi="moins_1",
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_deja_emploi_obligatoire_si_en_recherche(self):
+        form = self._form(situation="recherche", deja_emploi="")
+        self.assertFalse(form.is_valid())
+        self.assertIn("deja_emploi", form.errors)
+
+    def test_refugie_non_exige_si_le_profil_ne_lindique_pas(self):
+        form = self._form()
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_refugie_exige_si_le_profil_lindique(self):
+        self.beneficiaire.est_refugie = True
+        self.beneficiaire.save(update_fields=["est_refugie"])
+        form = self._form()
+        self.assertFalse(form.is_valid())
+        self.assertIn("refugie", form.errors)
+
+    def test_camp_obligatoire_si_refugie_confirme(self):
+        self.beneficiaire.est_refugie = True
+        self.beneficiaire.save(update_fields=["est_refugie"])
+        form = self._form(refugie="oui")
+        self.assertFalse(form.is_valid())
+        self.assertIn("camp", form.errors)
+
+    def test_type_handicap_obligatoire_si_handicap_confirme(self):
+        self.beneficiaire.situation_handicap = True
+        self.beneficiaire.save(update_fields=["situation_handicap"])
+        form = self._form(handicap="oui")
+        self.assertFalse(form.is_valid())
+        self.assertIn("type_handicap", form.errors)

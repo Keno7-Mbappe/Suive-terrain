@@ -252,7 +252,7 @@ class FluxDeValidationTests(TestCase):
         self.assertTrue(traiter_soumission(soumission))
         insertion = Insertion.objects.get(beneficiaire=self.beneficiaire)
         self.assertEqual(insertion.situation_prof, "emploi_salarie")
-        self.assertEqual(insertion.secteur_activite, "Banque et assurance")
+        self.assertEqual(insertion.secteur_activite, "Banque, assurance et finance")
         self.assertEqual(insertion.date_insertion, date(2026, 7, 1))
         self.assertEqual(insertion.delai_insertion_mois, 1)
 
