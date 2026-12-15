@@ -205,6 +205,18 @@ class FicheSuiviVague1FormTests(TestCase):
         donnees = {**self.base, **overrides}
         return FicheSuiviVague1Form(donnees, identifiant_enqueteur="dgfp1")
 
+    def test_consentement_obligatoire_si_joint(self):
+        form = self._form(consentement="")
+        self.assertFalse(form.is_valid())
+        self.assertIn("consentement", form.errors)
+
+    def test_refus_de_consentement_rend_les_questions_suivantes_sans_objet(self):
+        form = self._form(
+            consentement="non", situation="", deja_emploi="",
+            utilite_formation="", recommande="", accord_rappel="",
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
     def test_secteur_et_entreprise_obligatoires_si_en_emploi(self):
         form = self._form(situation="emploi")
         self.assertFalse(form.is_valid())

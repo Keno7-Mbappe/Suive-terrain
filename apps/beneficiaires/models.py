@@ -121,7 +121,7 @@ class Beneficiaire(models.Model):
         indexes = [models.Index(fields=["nom", "prenom", "date_naissance"])]
 
     def __str__(self):
-        return f"{self.id_beneficiaire} - {self.nom} {self.prenom}"
+        return f"{self.id_beneficiaire} - {self.prenom} {self.nom}"
 
     def _compute_tranche_age(self):
         naissance, reference = self.date_naissance, self.date_enregistrement

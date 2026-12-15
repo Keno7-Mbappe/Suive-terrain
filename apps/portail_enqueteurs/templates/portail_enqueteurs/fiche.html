@@ -73,7 +73,7 @@
                 {{ form.consentement.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui">
                 <span class="question-label">{{ form.situation.label }}</span>
                 <div class="choix-groupe">
                     {% for bouton in form.situation %}
@@ -83,7 +83,7 @@
                 {{ form.situation.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;situation:emploi,auto_emploi,stage,stage_formation">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:emploi,auto_emploi,stage,stage_formation">
                 <span class="question-label">{{ form.secteur.label }}</span>
                 <div class="choix-groupe">
                     {% for bouton in form.secteur %}
@@ -93,13 +93,13 @@
                 {{ form.secteur.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;situation:emploi,auto_emploi,stage,stage_formation">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:emploi,auto_emploi,stage,stage_formation">
                 <label class="question-label" for="id_entreprise">{{ form.entreprise.label }}</label>
                 {{ form.entreprise }}
                 {{ form.entreprise.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;situation:emploi,auto_emploi">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:emploi,auto_emploi">
                 <span class="question-label">{{ form.lien_formation.label }}</span>
                 <div class="choix-groupe">
                     {% for bouton in form.lien_formation %}
@@ -109,7 +109,7 @@
                 {{ form.lien_formation.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;situation:emploi,auto_emploi">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:emploi,auto_emploi">
                 <span class="question-label">{{ form.delai_emploi.label }}</span>
                 <div class="choix-groupe">
                     {% for bouton in form.delai_emploi %}
@@ -119,7 +119,7 @@
                 {{ form.delai_emploi.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:stage,stage_formation">
                 <span class="question-label">{{ form.stage_paye.label }}</span>
                 <div class="choix-groupe choix-groupe-binaire">
                     {% for bouton in form.stage_paye %}
@@ -129,7 +129,7 @@
                 {{ form.stage_paye.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:stage,stage_formation">
                 <span class="question-label">{{ form.proposition_embauche.label }}</span>
                 <div class="choix-groupe">
                     {% for bouton in form.proposition_embauche %}
@@ -139,7 +139,7 @@
                 {{ form.proposition_embauche.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;situation:recherche,etudes,inactif">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:recherche,etudes,inactif">
                 <span class="question-label">{{ form.deja_emploi.label }}</span>
                 <div class="choix-groupe choix-groupe-binaire">
                     {% for bouton in form.deja_emploi %}
@@ -149,7 +149,7 @@
                 {{ form.deja_emploi.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui">
                 <span class="question-label">{{ form.utilite_formation.label }}</span>
                 <p class="question-sous-titre">Cette question et les deux suivantes se posent à tout le monde.</p>
                 <div class="choix-groupe">
@@ -160,7 +160,7 @@
                 {{ form.utilite_formation.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui">
                 <span class="question-label">{{ form.recommande.label }}</span>
                 <div class="choix-groupe choix-groupe-binaire">
                     {% for bouton in form.recommande %}
@@ -170,7 +170,7 @@
                 {{ form.recommande.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui">
                 <span class="question-label">{{ form.accord_rappel.label }}</span>
                 <div class="choix-groupe choix-groupe-binaire">
                     {% for bouton in form.accord_rappel %}
@@ -180,7 +180,7 @@
                 {{ form.accord_rappel.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;_profil_est_refugie:oui">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;_profil_est_refugie:oui">
                 <span class="question-label">{{ form.refugie.label }}</span>
                 <p class="question-sous-titre">La base indique cette personne comme réfugiée : confirmez, ou corrigez si c'est faux.</p>
                 <div class="choix-groupe choix-groupe-binaire">
@@ -191,7 +191,7 @@
                 {{ form.refugie.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;refugie:oui">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;refugie:oui">
                 <span class="question-label">{{ form.camp.label }}</span>
                 <div class="choix-groupe">
                     {% for bouton in form.camp %}
@@ -201,7 +201,7 @@
                 {{ form.camp.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;_profil_est_handicape:oui">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;_profil_est_handicape:oui">
                 <span class="question-label">{{ form.handicap.label }}</span>
                 <p class="question-sous-titre">La base indique cette personne en situation de handicap : confirmez, ou corrigez si c'est faux.</p>
                 <div class="choix-groupe choix-groupe-binaire">
@@ -212,7 +212,7 @@
                 {{ form.handicap.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;handicap:oui">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;handicap:oui">
                 <span class="question-label">{{ form.type_handicap.label }}</span>
                 <div class="choix-groupe">
                     {% for bouton in form.type_handicap %}
@@ -302,6 +302,21 @@
     var btnSuivant = document.getElementById("fiche-suivant");
     var btnEnvoyer = document.getElementById("fiche-envoyer");
     var indexCourant = 0;
+
+    // Un bouton à choix (oui/non, situation...) n'est jamais marqué "required" côté
+    // Django (la plupart ne sont obligatoires que sous condition, cf. clean() du
+    // formulaire) : on l'impose uniquement ici, côté enquêteur, pour empêcher de
+    // passer à la question suivante sans réponse - ça n'affecte pas la validation
+    // serveur (l'attribut HTML required n'a aucun effet sur les données reçues),
+    // et une étape masquée (display:none) reste de toute façon exclue de la
+    // validation native du navigateur, y compris à l'envoi final de la fiche.
+    etapes.forEach(function (etape) {
+        var groupe = etape.querySelector(".choix-groupe");
+        if (!groupe) return;
+        Array.prototype.forEach.call(groupe.querySelectorAll('input[type="radio"]'), function (r) {
+            r.required = true;
+        });
+    });
 
     function valeurChamp(nom) {
         var elements = form.querySelectorAll('[name="' + nom + '"]');

@@ -20,15 +20,6 @@ SITUATIONS_STAGE = ("stage", "stage_formation")
 SITUATIONS_SANS_EMPLOI = ("recherche", "etudes", "inactif")
 
 
-class BeneficiaireChoiceField(forms.ModelChoiceField):
-    """Affiche "prénom nom" (et non Beneficiaire.__str__, qui est "nom prénom") pour
-    retrouver l'ordre d'écriture de la colonne "Nom et prénom" du fichier de
-    répartition remis aux enquêteurs."""
-
-    def label_from_instance(self, obj):
-        return f"{obj.id_beneficiaire} - {obj.prenom} {obj.nom}"
-
-
 class FicheSuiviVague1Form(forms.Form):
     """Reprend les questions du questionnaire Kobo « vague 1 » de décembre 2026
     (Dernier kobo+repartionenqueteur/PDCED-Skills_kobo-enquete-terrain_14-12-26.xlsx)
@@ -47,7 +38,7 @@ class FicheSuiviVague1Form(forms.Form):
     affiche que si `beneficiaire.est_refugie`/`situation_handicap` l'indique) -
     `clean()` applique la même règle côté serveur."""
 
-    beneficiaire = BeneficiaireChoiceField(
+    beneficiaire = forms.ModelChoiceField(
         queryset=Beneficiaire.objects.none(), label="Bénéficiaire",
         empty_label="— Choisir —",
     )
@@ -140,7 +131,13 @@ class FicheSuiviVague1Form(forms.Form):
         if cleaned.get("issue_contact") != "joint":
             return cleaned
 
-        for champ in ("consentement", "situation", "utilite_formation", "recommande", "accord_rappel"):
+        self._obligatoire(cleaned, "consentement", "Obligatoire quand le contact a été joint.")
+        if cleaned.get("consentement") != "oui":
+            # Refus de répondre : aucune des questions suivantes n'a de sens, cf. fiche.html
+            # (data-depend="...;consentement:oui") qui les masque côté enquêteur.
+            return cleaned
+
+        for champ in ("situation", "utilite_formation", "recommande", "accord_rappel"):
             self._obligatoire(cleaned, champ, "Obligatoire quand le contact a été joint.")
 
         situation = cleaned.get("situation")
