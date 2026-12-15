@@ -302,6 +302,24 @@ class FluxDeValidationTests(TestCase):
         self.assertRedirects(response, reverse("imports:liste"))
         self.assertFalse(KoboSoumission.objects.filter(pk=soumission.pk).exists())
 
+    def test_supprimer_demande_aussi_la_suppression_cote_kobo(self):
+        # Sans ça, la soumission reste sur Kobo et la prochaine synchronisation la
+        # retélécharge : elle "réapparaît" dans la file de validation.
+        soumission = self._soumission(kobo_submission_id="789")
+        self.client.force_login(self.validateur)
+        with mock.patch("apps.imports.views.supprimer_soumission_kobo") as appel:
+            self.client.post(reverse("imports:supprimer", args=[soumission.pk]))
+        appel.assert_called_once_with("suivi", "789")
+
+    def test_supprimer_avertit_mais_supprime_quand_meme_si_kobo_echoue(self):
+        soumission = self._soumission()
+        self.client.force_login(self.validateur)
+        with mock.patch("apps.imports.views.supprimer_soumission_kobo", side_effect=RuntimeError("Kobo indisponible")):
+            response = self.client.post(reverse("imports:supprimer", args=[soumission.pk]), follow=True)
+        self.assertFalse(KoboSoumission.objects.filter(pk=soumission.pk).exists())
+        messages = [str(m) for m in get_messages(response.wsgi_request)]
+        self.assertTrue(any("réapparaître" in m for m in messages))
+
     def test_une_soumission_integree_peut_etre_supprimee_avec_ce_quelle_a_cree(self):
         # Supprimer une soumission déjà intégrée doit aussi supprimer ce qu'elle a
         # créé dans la base (suivi, satisfaction, insertion) : rien ne doit rester

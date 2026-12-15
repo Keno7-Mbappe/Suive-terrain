@@ -345,6 +345,20 @@ def sync_form(type_formulaire):
     return {"recues": recues, "nouvelles": nouvelles}
 
 
+def supprimer_soumission_kobo(type_formulaire, kobo_submission_id):
+    """Supprime une soumission côté Kobo, pas seulement dans KoboSoumission : sans
+    ça, la prochaine synchronisation la retélécharge (toujours présente sur Kobo)
+    et la recrée en local comme si elle était nouvelle - elle "réapparaît" dans la
+    file de validation après suppression. Idempotent (404 = déjà absente)."""
+    asset_uid = ASSET_UID_PAR_TYPE[type_formulaire]()
+    if not asset_uid:
+        return
+    url = f"{settings.KOBO_API_BASE_URL}/api/v2/assets/{asset_uid}/data/{kobo_submission_id}/"
+    reponse = requests.delete(url, headers=_kobo_headers(), timeout=30)
+    if reponse.status_code not in (204, 404):
+        raise RuntimeError(f"Kobo a refusé la suppression ({reponse.status_code}) : {reponse.text[:500]}")
+
+
 def _message_erreur_kobo(exc):
     reponse = getattr(exc, "response", None)
     if reponse is not None and reponse.status_code in (401, 403):

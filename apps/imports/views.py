@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,7 +14,9 @@ from apps.comptes.mixins import RoleRequiredMixin
 from .forms import SoumissionCorrectionForm
 from .models import STATUTS_TRAITEMENT, TYPES_FORMULAIRE, KoboSoumission
 from .schemas import METADONNEES, RAPPEL_SUIVI, lignes_lisibles
-from .services import controler_soumission, synchroniser_tout, traiter_soumission
+from .services import controler_soumission, supprimer_soumission_kobo, synchroniser_tout, traiter_soumission
+
+logger = logging.getLogger(__name__)
 
 
 class SoumissionScopeeMixin(RoleRequiredMixin):
@@ -166,6 +170,18 @@ class SoumissionSupprimerView(SoumissionScopeeMixin, View):
             "insertion": soumission.insertions_creees.count(),
             "satisfaction institutionnelle": soumission.satisfactions_institution_creees.count(),
         }
+        try:
+            supprimer_soumission_kobo(soumission.type_formulaire, soumission.kobo_submission_id)
+        except Exception:
+            logger.exception(
+                "Échec de la suppression Kobo de la soumission %s (#%s)",
+                soumission.pk, soumission.kobo_submission_id,
+            )
+            messages.warning(
+                request,
+                "Supprimée ici, mais Kobo n'a pas confirmé la suppression côté serveur : "
+                "elle pourrait réapparaître à la prochaine synchronisation.",
+            )
         soumission.delete()
         libelles = [nom for nom, n in creees.items() if n]
         if libelles:
