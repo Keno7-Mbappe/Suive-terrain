@@ -36,9 +36,9 @@ def _synchroniser_vague1_en_arriere_plan():
 def connexion(request):
     erreur = None
     if request.method == "POST":
-        identifiant = request.POST.get("identifiant", "").strip().lower()
+        identifiant = request.POST.get("identifiant", "").strip()
         mot_de_passe = request.POST.get("mot_de_passe", "")
-        compte = CompteEnqueteur.objects.filter(identifiant=identifiant, actif=True).first()
+        compte = CompteEnqueteur.objects.filter(identifiant__iexact=identifiant, actif=True).first()
         if compte and compte.verifier_mot_de_passe(mot_de_passe):
             request.session[CLE_SESSION] = compte.identifiant
             return redirect("portail_enqueteurs:accueil")

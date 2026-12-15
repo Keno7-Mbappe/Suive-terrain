@@ -5,11 +5,7 @@ from django.core.management.base import BaseCommand
 
 from apps.portail_enqueteurs.models import CompteEnqueteur
 
-IDENTIFIANTS = [
-    "dgfp1", "dgfp2", "dgfp3",
-    "inap1", "inap2", "inap3", "inap4",
-    "anefip1", "anefip2",
-]
+IDENTIFIANTS = [f"Enquêteur {n}" for n in range(1, 10)]
 
 ALPHABET_SANS_AMBIGUS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789"
 
