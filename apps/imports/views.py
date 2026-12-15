@@ -13,7 +13,7 @@ from apps.comptes.mixins import RoleRequiredMixin
 
 from .forms import SoumissionCorrectionForm
 from .models import STATUTS_TRAITEMENT, TYPES_FORMULAIRE, KoboSoumission
-from .schemas import METADONNEES, RAPPEL_SUIVI, lignes_lisibles
+from .schemas import RAPPEL_SUIVI, lignes_lisibles
 from .services import controler_soumission, supprimer_soumission_kobo, synchroniser_tout, traiter_soumission
 
 logger = logging.getLogger(__name__)
@@ -110,14 +110,10 @@ class SoumissionDetailView(SoumissionScopeeMixin, View):
         rappel = [
             (libelle, donnees.get(cle)) for cle, libelle in RAPPEL_SUIVI if donnees.get(cle) not in (None, "")
         ] if soumission.type_formulaire in ("suivi", "vague1") else []
-        metadonnees = [
-            (libelle, donnees.get(cle)) for cle, libelle in METADONNEES if donnees.get(cle) not in (None, "")
-        ]
         return render(request, "imports/detail.html", {
             "soumission": soumission,
             "sections": lignes_lisibles(soumission.type_formulaire, donnees),
             "rappel": rappel,
-            "metadonnees": metadonnees,
             "beneficiaire": beneficiaire,
             "alertes": controler_soumission(soumission),
             "peut_valider": soumission.statut in ("nouveau", "erreur"),

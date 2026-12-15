@@ -166,19 +166,6 @@ RAPPEL_SUIVI = [
     ("selection/est_handicape", "Handicap connu en base (liste Kobo)"),
 ]
 
-METADONNEES = [
-    ("enqueteur", "Compte de l'enquêteur"),
-    ("horodatage_debut", "Début de la saisie"),
-    ("horodatage_fin", "Fin de la saisie"),
-    ("date_du_jour", "Date du jour"),
-    ("date_debut", "Début de la saisie"),
-    ("date_fin", "Fin de la saisie"),
-    ("appareil", "Appareil"),
-    ("_submission_time", "Reçu par Kobo le"),
-    ("_id", "Identifiant Kobo"),
-]
-
-
 def sections_pour(type_formulaire):
     return SECTIONS[type_formulaire]
 

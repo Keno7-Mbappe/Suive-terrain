@@ -79,13 +79,4 @@
     </dl>
 </details>
 {% endif %}
-
-<details class="panel detail-technique">
-    <summary>Informations techniques et données brutes reçues de Kobo</summary>
-    <dl class="detail-grid">
-        {% for libelle, valeur in metadonnees %}<div><dt>{{ libelle }}</dt><dd>{{ valeur }}</dd></div>{% endfor %}
-        <div><dt>Traitée par</dt><dd>{{ soumission.traite_par.get_username|default:"—" }}</dd></div>
-    </dl>
-    <pre class="raw-json">{{ soumission.donnees_brutes|pprint }}</pre>
-</details>
 {% endblock %}
