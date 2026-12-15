@@ -109,6 +109,22 @@ class DashboardViewsTests(TestCase):
         self.assertEqual(tunnel["Certifiés"]["conversion"], 100.0)
         self.assertEqual(response.context["sexe"]["femmes"], 1)
 
+    def test_certifies_egale_formes_sans_certification_distincte(self):
+        # DGFP (et ANEFIP) ne délivrent pas de certificat distinct de la formation :
+        # un bénéficiaire formé doit compter comme certifié, sans aucune ligne
+        # Certification créée (contrairement à INAP, qui en délivre une vraie).
+        formee = _beneficiaire(self.institution, nom="Formee")
+        _beneficiaire(self.institution, nom="EnCours")
+        Formation.objects.create(
+            beneficiaire=formee, domaine="Informatique", date_debut=date(2025, 1, 1), statut_formation="achevee"
+        )
+        response = self.client.get(reverse("dashboard:public"))
+        tunnel = {etape["libelle"]: etape for etape in response.context["tunnel"]}
+        self.assertEqual(response.context["total_certifies"], 1)
+        self.assertEqual(response.context["total_certificats"], 1)
+        self.assertEqual(tunnel["Certifiés"]["valeur"], 1)
+        self.assertEqual(tunnel["Certifiés"]["conversion"], 100.0)
+
     def test_parcours_regions_domaines_se_decoupent_par_institution_sans_filtre(self):
         # Vue "toutes institutions" : les barres (parcours, régions, domaines) doivent
         # se découper par institution (une couleur par institution) plutôt que de rester

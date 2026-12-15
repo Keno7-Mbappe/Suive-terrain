@@ -1,5 +1,4 @@
 import hashlib
-from datetime import date
 
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
@@ -13,10 +12,14 @@ from apps.imports.models import KoboSoumission
 from apps.insertions.models import SITUATIONS_PRO, Insertion
 from apps.referentiels.models import REGIONS, CycleEnquete, Institution
 from apps.satisfactions.models import Satisfaction, SatisfactionInstitution
-from apps.suivis.models import Suivi
+from apps.suivis.models import VAGUES, Suivi
 
 ORDRE_TRANCHES_AGE = ["<20", "20-30", "31-40", "41-50", ">50"]
 CODES_INSTITUTIONS = ["dgfp", "inap", "anefip"]
+# Situations de Suivi.situation_actuelle considérées comme une insertion (cf.
+# evolution_insertion ci-dessous) - mêmes situations que Insertion.situation_prof,
+# mais sous les codes propres au modèle Suivi (questionnaire vague 1).
+SITUATIONS_INSEREES_SUIVI = ["emploi", "auto_emploi"]
 DIMENSIONS = ["note_formation", "note_formateurs", "note_contenus", "note_equipements", "note_accueil"]
 LIBELLES_DIMENSIONS = ["Formation", "Formateurs", "Contenus", "Équipements", "Accueil"]
 DIMENSIONS_INSTITUTION = [
@@ -160,12 +163,9 @@ def _calculer_contexte(
     )
     total_formes = stats_formations["formes"]
 
-    certifications_beneficiaires = Certification.objects.filter(beneficiaire__in=beneficiaires)
-    total_certifies = certifications_beneficiaires.values("beneficiaire").distinct().count()
-    # Nombre de certificats delivres (une personne avec plusieurs formations peut
-    # en avoir plusieurs) : distinct de total_certifies, qui compte les PERSONNES
-    # (necessaire pour que "taux de certification" reste un pourcentage <= 100 %).
-    total_certificats = certifications_beneficiaires.count()
+    # total_certifies/total_certificats : calculés plus bas (cf. certifies_par_institution),
+    # une fois la répartition par institution disponible - certaines institutions (DGFP,
+    # ANEFIP) ne délivrent pas de certificat distinct de la formation elle-même.
 
     # Le stage a sa propre rubrique : ce n'est ni une formation, ni une insertion
     # professionnelle. "Insérés" ne compte donc que l'emploi salarié et l'auto-emploi
@@ -268,45 +268,71 @@ def _calculer_contexte(
         a["hauteur"] = round(a["valeur"] / max_age * 100) if max_age else 0
         a["segments"] = _segments_institution(ages_par_institution.get(a["libelle"], {}), a["valeur"])
 
-    # --- évolution par cycle : un cycle qui n'a pas commencé n'a pas encore de résultat ---
-    aujourd_hui = date.today()
+    # Cycles d'enquête (filtre + satisfaction par cycle, cf. plus haut - indépendant
+    # de l'évolution par vague ci-dessous, qui porte sur un tout autre decoupage temporel).
     cycles = list(CycleEnquete.objects.order_by("date_debut"))
-    insertions_par_cycle = insertions.aggregate(**{
-        f"c{i}": Count(
-            "beneficiaire",
-            filter=Q(date_insertion__lte=cycle.date_fin) & Q(situation_prof__in=situations_insertion),
-            distinct=True,
-        )
-        for i, cycle in enumerate(cycles)
-    }) if cycles else {}
-    notes_par_cycle = {
-        ligne["cycle_id"]: _moyenne([ligne[d] for d in DIMENSIONS])
-        for ligne in Satisfaction.objects.filter(beneficiaire__in=beneficiaires)
-        .values("cycle_id").annotate(**{d: Avg(d) for d in DIMENSIONS})
-    }
-    evolution_insertion, evolution_satisfaction = [], []
-    for i, cycle in enumerate(cycles):
-        commence = cycle.date_debut <= aujourd_hui
-        evolution_insertion.append(_taux(insertions_par_cycle[f"c{i}"], total_beneficiaires) if commence else None)
-        note = notes_par_cycle.get(cycle.pk)
-        evolution_satisfaction.append(round(note / 5 * 100, 1) if note else None)
+
+    # --- évolution du taux d'insertion par vague de suivi (M+3/M+6/M+12) : une vague
+    # sans aucune réponse n'a pas encore de résultat (distinct d'un résultat à 0 %).
+    # Pas de courbe de satisfaction ici : Satisfaction est liée à un cycle d'enquête,
+    # pas à une vague de suivi, les deux decoupages temporels sont indépendants. ---
+    suivis_vague1_qs = Suivi.objects.filter(beneficiaire__in=beneficiaires)
+    repondants_par_vague = dict(
+        suivis_vague1_qs.values("vague").annotate(total=Count("beneficiaire", distinct=True))
+        .values_list("vague", "total")
+    )
+    inseres_par_vague = dict(
+        suivis_vague1_qs.filter(situation_actuelle__in=SITUATIONS_INSEREES_SUIVI)
+        .values("vague").annotate(total=Count("beneficiaire", distinct=True))
+        .values_list("vague", "total")
+    )
+    evolution_insertion = [
+        _taux(inseres_par_vague.get(code, 0), total_beneficiaires) if repondants_par_vague.get(code) else None
+        for code, _ in VAGUES
+    ]
 
     # --- parcours : taux de passage d'une étape à l'autre (là où se situe la déperdition) ---
     # Répartition par institution de chaque étape, pour colorer les barres en segments
     # (vue "toutes institutions") plutôt qu'en un seul aplat orange.
     inscrits_par_institution = {r["institution__type"]: r["total"] for r in par_institution}
+    formations_achevees = formations.filter(statut_formation="achevee")
     formes_par_institution = {
         r["beneficiaire__institution__type"]: r["total"]
-        for r in formations.filter(statut_formation="achevee")
-        .values("beneficiaire__institution__type")
+        for r in formations_achevees.values("beneficiaire__institution__type")
         .annotate(total=Count("beneficiaire", distinct=True))
     }
-    certifies_par_institution = {
+    # Nombre de formations achevées (lignes, pas personnes) : sert de repli pour
+    # total_certificats ci-dessous, cf. certifies_par_institution.
+    formations_achevees_par_institution = {
         r["beneficiaire__institution__type"]: r["total"]
-        for r in Certification.objects.filter(beneficiaire__in=beneficiaires)
-        .values("beneficiaire__institution__type")
+        for r in formations_achevees.values("beneficiaire__institution__type").annotate(total=Count("id"))
+    }
+    certifications_beneficiaires = Certification.objects.filter(beneficiaire__in=beneficiaires)
+    certifies_reels_par_institution = {
+        r["beneficiaire__institution__type"]: r["total"]
+        for r in certifications_beneficiaires.values("beneficiaire__institution__type")
         .annotate(total=Count("beneficiaire", distinct=True))
     }
+    certificats_reels_par_institution = {
+        r["beneficiaire__institution__type"]: r["total"]
+        for r in certifications_beneficiaires.values("beneficiaire__institution__type").annotate(total=Count("id"))
+    }
+    # Certifiés : vraie certification quand l'institution en délivre une distincte de la
+    # formation (INAP) ; à défaut (DGFP, ANEFIP - rien de distinct d'une formation achevée
+    # dans leurs listes), la formation achevée EST la certification, donc "Certifiés" =
+    # "Formés" (cf. même règle dans _calculer_vue_ensemble, échange avec l'utilisateur du
+    # 2026-12-04, confirmé pour DGFP le 2026-12-15).
+    institutions_en_scope = set(formes_par_institution) | set(certifies_reels_par_institution) | set(inscrits_par_institution)
+    certifies_par_institution = {
+        code: certifies_reels_par_institution.get(code) or formes_par_institution.get(code, 0)
+        for code in institutions_en_scope
+    }
+    certificats_par_institution = {
+        code: certificats_reels_par_institution.get(code) or formations_achevees_par_institution.get(code, 0)
+        for code in institutions_en_scope
+    }
+    total_certifies = sum(certifies_par_institution.values())
+    total_certificats = sum(certificats_par_institution.values())
     inseres_par_institution = {
         r["beneficiaire__institution__type"]: r["total"]
         for r in insertions.filter(situation_prof__in=situations_insertion)
@@ -397,9 +423,8 @@ def _calculer_contexte(
         "satisfaction_institution_pct": round(satisfaction_institution / 5 * 100, 1) if satisfaction_institution else 0,
         "charts": {
             "evolution": {
-                "labels": [c.libelle for c in cycles],
+                "labels": [libelle for _, libelle in VAGUES],
                 "insertion": evolution_insertion,
-                "satisfaction": evolution_satisfaction,
             },
             "institution": {
                 "labels": [i["libelle"] for i in institutions_liste],

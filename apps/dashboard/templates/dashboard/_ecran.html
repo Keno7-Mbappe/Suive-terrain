@@ -8,11 +8,6 @@
             <p>{% if est_public %}Insertion et satisfaction des bénéficiaires &mdash; DGFP, INAP, ANEFIP &middot; données agrégées et anonymisées{% else %}Parcours, satisfaction et répartition des bénéficiaires de tous les cycles{% endif %}</p>
         </div>
         <div class="dash-tools">
-            {% if not est_public and nav_soumissions_a_traiter %}
-            <a class="pill-alerte" href="{% url 'imports:liste' %}" title="Ouvrir la file de validation Kobo">
-                <b>{{ nav_soumissions_a_traiter }}</b> soumission{{ nav_soumissions_a_traiter|pluralize }} Kobo à traiter &rarr;
-            </a>
-            {% endif %}
             <form method="get" class="filters">
                 <div class="filter-field">
                     <label for="cycle">Cycle</label>
@@ -177,14 +172,14 @@
                 <div class="card-head-titre">
                     <span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>
                     <div>
-                        <h2 class="card-title">Évolution par cycle</h2>
-                        <p class="card-sub">Insertion et satisfaction, en % des bénéficiaires</p>
+                        <h2 class="card-title">Évolution par vague</h2>
+                        <p class="card-sub">Taux d'insertion, en % des bénéficiaires</p>
                     </div>
                 </div>
-                <div class="legende"><span><i></i>Insertion</span><span><i class="trait"></i>Satisfaction</span></div>
+                <div class="legende"><span><i></i>Insertion</span></div>
             </div>
             <div class="chart-box" id="zone-evolution">
-                <canvas id="graphique-evolution" aria-label="Évolution de l'insertion et de la satisfaction par cycle" role="img"></canvas>
+                <canvas id="graphique-evolution" aria-label="Évolution du taux d'insertion par vague de suivi (M+3, M+6, M+12)" role="img"></canvas>
             </div>
         </article>
 
@@ -359,7 +354,7 @@
         var r = parseInt(h.substring(0, 2), 16), g = parseInt(h.substring(2, 4), 16), b = parseInt(h.substring(4, 6), 16);
         return "rgba(" + r + "," + g + "," + b + "," + alpha + ")";
     }
-    var marque = couleur("--brand"), pale = couleur("--brand-300"), encre = couleur("--ink"), muet = couleur("--ink-muted");
+    var marque = couleur("--brand"), encre = couleur("--ink"), muet = couleur("--ink-muted");
     var palette = ["#FF7A00", "#FFA24D", "#FFC891", "#F4D9BF", "#D9C4AE"];
     // Couleur fixe par institution (DGFP/INAP/ANEFIP), pas par position : la
     // meme institution garde toujours la meme couleur, quel que soit l'ordre
@@ -375,15 +370,15 @@
     Chart.defaults.font.family = "Inter, sans-serif";
     Chart.defaults.color = muet;
 
-    // --- évolution par cycle : courbe lissée, une pleine et une en pointillés --------------
+    // --- évolution par vague de suivi : courbe lissée du taux d'insertion --------------
     var evo = donnees.evolution;
     var zoneEvo = document.getElementById("zone-evolution");
     var canvasEvo = document.getElementById("graphique-evolution");
-    if (estVide(evo.insertion) && estVide(evo.satisfaction)) {
+    if (estVide(evo.insertion)) {
         canvasEvo.remove();
         zoneEvo.insertAdjacentHTML("beforeend",
             '<div class="vide"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>' +
-            '<strong>Pas encore de résultats par cycle</strong>Les courbes apparaîtront avec les premières insertions et enquêtes.</div>');
+            '<strong>Pas encore de résultats par vague</strong>Les courbes apparaîtront avec les premiers suivis M+3, M+6 et M+12.</div>');
     } else {
         var ctx = canvasEvo.getContext("2d");
         var degrade = ctx.createLinearGradient(0, 0, 0, canvasEvo.parentElement.clientHeight || 220);
@@ -396,10 +391,7 @@
                 datasets: [
                     { label: "Insertion", data: evo.insertion, borderColor: marque, backgroundColor: degrade, fill: true,
                       tension: 0.42, borderWidth: 3, pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: "#fff",
-                      pointBorderColor: marque, pointBorderWidth: 2.5, spanGaps: true },
-                    { label: "Satisfaction", data: evo.satisfaction, borderColor: pale, borderDash: [6, 6], fill: false,
-                      tension: 0.42, borderWidth: 2.5, pointRadius: 3.5, pointHoverRadius: 5, pointBackgroundColor: "#fff",
-                      pointBorderColor: pale, pointBorderWidth: 2, spanGaps: true }
+                      pointBorderColor: marque, pointBorderWidth: 2.5, spanGaps: true }
                 ]
             },
             options: {
