@@ -8,6 +8,16 @@ from apps.imports.schemas import PARCOURS_VAGUE1, STATUTS_STAGE_VAGUE1
 OUI_NON = [("oui", "Oui"), ("non", "Non")]
 
 
+def _avec_vide(choices):
+    """Un <select> HTML sans choix vide affiche et retient silencieusement sa
+    première option comme si elle avait été choisie (visible surtout avec la
+    saisie "une question à la fois" : passer à la suivante sans toucher au
+    champ soumettrait quand même cette première valeur). Chaque question à
+    choix unique doit donc démarrer sans réponse pré-sélectionnée, comme sur
+    Kobo."""
+    return [("", "— Choisir —")] + list(choices)
+
+
 class FicheSuiviVague1Form(forms.Form):
     """Reprend les questions du formulaire Kobo « vague 1 » (kobo_forms/enquete_terrain_vague1.xlsx)
     posées à l'enquêteur - PAS son champ "enqueteur" : celui-ci ne vient jamais du
@@ -18,26 +28,35 @@ class FicheSuiviVague1Form(forms.Form):
         queryset=Beneficiaire.objects.none(), label="Bénéficiaire",
         empty_label="— Choisir —",
     )
-    canal = forms.ChoiceField(choices=CANAUX_CONTACT, label="Canal du contact")
+    canal = forms.ChoiceField(choices=_avec_vide(CANAUX_CONTACT), label="Canal du contact")
     date_contact = forms.DateField(
         label="Date du contact", widget=forms.DateInput(attrs={"type": "date"}),
     )
-    issue_contact = forms.ChoiceField(choices=ISSUES_CONTACT, label="Issue du contact")
+    issue_contact = forms.ChoiceField(choices=_avec_vide(ISSUES_CONTACT), label="Issue du contact")
 
-    parcours = forms.ChoiceField(choices=PARCOURS_VAGUE1, label="Voie d'entrée dans le projet", required=False)
-    situation = forms.ChoiceField(choices=SITUATIONS_ACTUELLES, label="Situation aujourd'hui", required=False)
+    parcours = forms.ChoiceField(
+        choices=_avec_vide(PARCOURS_VAGUE1), label="Voie d'entrée dans le projet", required=False,
+    )
+    situation = forms.ChoiceField(
+        choices=_avec_vide(SITUATIONS_ACTUELLES), label="Situation aujourd'hui", required=False,
+    )
     lien_formation = forms.ChoiceField(
-        choices=LIENS_FORMATION, label="Lien avec la formation ou le stage suivi", required=False,
+        choices=_avec_vide(LIENS_FORMATION), label="Lien avec la formation ou le stage suivi", required=False,
     )
     statut_stage = forms.ChoiceField(
-        choices=STATUTS_STAGE_VAGUE1, label="Le stage est-il achevé ou toujours en cours ?", required=False,
+        choices=_avec_vide(STATUTS_STAGE_VAGUE1), label="Le stage est-il achevé ou toujours en cours ?",
+        required=False,
     )
-    stage_paye = forms.ChoiceField(choices=OUI_NON, label="Le stage est-il payant ?", required=False)
+    stage_paye = forms.ChoiceField(choices=_avec_vide(OUI_NON), label="Le stage est-il payant ?", required=False)
 
-    refugie = forms.ChoiceField(choices=OUI_NON, label="Réfugié(e) ?", required=False)
-    pays_origine = forms.ChoiceField(choices=PAYS_ORIGINE_REFUGIE, label="Pays d'origine", required=False)
-    handicap = forms.ChoiceField(choices=OUI_NON, label="Situation de handicap ?", required=False)
-    type_handicap = forms.ChoiceField(choices=TYPES_HANDICAP, label="Type de handicap", required=False)
+    refugie = forms.ChoiceField(choices=_avec_vide(OUI_NON), label="Réfugié(e) ?", required=False)
+    pays_origine = forms.ChoiceField(
+        choices=_avec_vide(PAYS_ORIGINE_REFUGIE), label="Pays d'origine", required=False,
+    )
+    handicap = forms.ChoiceField(choices=_avec_vide(OUI_NON), label="Situation de handicap ?", required=False)
+    type_handicap = forms.ChoiceField(
+        choices=_avec_vide(TYPES_HANDICAP), label="Type de handicap", required=False,
+    )
 
     observations = forms.CharField(
         label="Observations", required=False, widget=forms.Textarea(attrs={"rows": 3}),

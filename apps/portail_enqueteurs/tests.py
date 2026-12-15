@@ -113,3 +113,42 @@ class NouvelleFicheVague1Tests(TestCase):
             })
         self.assertEqual(reponse.status_code, 200)  # ré-affiche le formulaire, erreur de validation
         soumettre.assert_not_called()
+
+
+class RappelBeneficiaireTests(TestCase):
+    """Le panneau de rappel (infos du bénéficiaire affichées à la sélection,
+    comme dans Kobo) passe par ce point JSON - doit rester aussi strictement
+    scopé par enquêteur que le formulaire lui-même."""
+
+    def setUp(self):
+        self.institution = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
+        self.benef_dgfp1 = Beneficiaire.objects.create(
+            nom="Ali", prenom="Amina", region="djibouti", institution=self.institution,
+            telephone="77000000", enqueteur_vague1="dgfp1",
+        )
+        self.benef_inap1 = Beneficiaire.objects.create(
+            nom="Awaleh", prenom="Houssein", region="djibouti", institution=self.institution,
+            enqueteur_vague1="inap1",
+        )
+
+    def _connecter(self, identifiant):
+        session = self.client.session
+        session[CLE_SESSION] = identifiant
+        session.save()
+
+    def test_rappel_pour_son_propre_beneficiaire(self):
+        self._connecter("dgfp1")
+        reponse = self.client.get(reverse("portail_enqueteurs:rappel_beneficiaire", args=[self.benef_dgfp1.pk]))
+        self.assertEqual(reponse.status_code, 200)
+        donnees = reponse.json()
+        self.assertEqual(donnees["institution"], "DGFP")
+        self.assertEqual(donnees["telephone"], "77000000")
+
+    def test_rappel_refuse_pour_le_beneficiaire_dun_autre_enqueteur(self):
+        self._connecter("dgfp1")
+        reponse = self.client.get(reverse("portail_enqueteurs:rappel_beneficiaire", args=[self.benef_inap1.pk]))
+        self.assertEqual(reponse.status_code, 404)
+
+    def test_rappel_refuse_si_pas_connecte(self):
+        reponse = self.client.get(reverse("portail_enqueteurs:rappel_beneficiaire", args=[self.benef_dgfp1.pk]))
+        self.assertEqual(reponse.status_code, 401)

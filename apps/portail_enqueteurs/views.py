@@ -1,9 +1,12 @@
 import logging
 
 from django.contrib import messages
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 
+from apps.beneficiaires.models import Beneficiaire
+from apps.imports.kobo_beneficiaires import ligne_beneficiaire
 from apps.imports.services import soumettre_vague1
 
 from .forms import FicheSuiviVague1Form
@@ -63,10 +66,28 @@ def nouvelle_fiche(request):
     else:
         form = FicheSuiviVague1Form(identifiant_enqueteur=identifiant)
 
-    return render(request, "crud/form.html", {
+    return render(request, "portail_enqueteurs/fiche.html", {
         "form": form, "identifiant": identifiant,
         "titre": "Nouvelle fiche bénéficiaire", "retour_url": reverse("portail_enqueteurs:accueil"),
     })
+
+
+def rappel_beneficiaire(request, pk):
+    """Rappel des informations connues du bénéficiaire (comme les champs en
+    lecture seule du formulaire Kobo), affiché quand l'enquêteur le choisit
+    dans la fiche - scopé au même enquêteur que la fiche elle-même, jamais
+    accessible pour un bénéficiaire affecté à quelqu'un d'autre."""
+    identifiant = request.session.get(CLE_SESSION)
+    if not identifiant:
+        return JsonResponse({"erreur": "Non authentifié."}, status=401)
+    beneficiaire = (
+        Beneficiaire.objects.filter(pk=pk, enqueteur_vague1=identifiant)
+        .select_related("institution").prefetch_related("formations")
+        .first()
+    )
+    if beneficiaire is None:
+        raise Http404
+    return JsonResponse(ligne_beneficiaire(beneficiaire))
 
 
 def deconnexion(request):

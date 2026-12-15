@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{{ titre }} &ndash; PDCED Skills{% endblock %}
+{% block content %}
+<div class="form-page">
+    <div class="panel form-panel fiche-vague1" style="--accent: var(--c1-blue)">
+        <h3>{{ titre }}</h3>
+        <div class="fiche-progression">
+            <span class="fiche-etape-compteur"></span>
+            <div class="fiche-barre"><div class="fiche-barre-remplie"></div></div>
+        </div>
+        {% if form.non_field_errors %}
+        <div class="form-alert">{{ form.non_field_errors|join:" " }}</div>
+        {% endif %}
+        <form method="post" class="fiche-form" novalidate id="fiche-form">
+            {% csrf_token %}
+
+            <div class="fiche-etape">
+                {{ form.beneficiaire.label_tag }}
+                {{ form.beneficiaire }}
+                {{ form.beneficiaire.errors }}
+                <div class="fiche-rappel" id="fiche-rappel" hidden>
+                    <h4>Informations du bénéficiaire</h4>
+                    <dl>
+                        <div><dt>Institution</dt><dd data-rappel="institution"></dd></div>
+                        <div><dt>Région</dt><dd data-rappel="region"></dd></div>
+                        <div><dt>Domaine de formation</dt><dd data-rappel="domaine_formation"></dd></div>
+                        <div><dt>Fin de formation</dt><dd data-rappel="date_fin_formation"></dd></div>
+                        <div><dt>Téléphone</dt><dd data-rappel="telephone"></dd></div>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="fiche-etape">
+                {{ form.canal.label_tag }}{{ form.canal }}{{ form.canal.errors }}
+            </div>
+            <div class="fiche-etape">
+                {{ form.date_contact.label_tag }}{{ form.date_contact }}{{ form.date_contact.errors }}
+            </div>
+            <div class="fiche-etape">
+                {{ form.issue_contact.label_tag }}{{ form.issue_contact }}{{ form.issue_contact.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint">
+                {{ form.parcours.label_tag }}{{ form.parcours }}{{ form.parcours.errors }}
+            </div>
+            <div class="fiche-etape" data-depend="issue_contact:joint">
+                {{ form.situation.label_tag }}{{ form.situation }}{{ form.situation.errors }}
+            </div>
+            <div class="fiche-etape" data-depend="issue_contact:joint">
+                {{ form.lien_formation.label_tag }}{{ form.lien_formation }}{{ form.lien_formation.errors }}
+            </div>
+            <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
+                {{ form.statut_stage.label_tag }}{{ form.statut_stage }}{{ form.statut_stage.errors }}
+            </div>
+            <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
+                {{ form.stage_paye.label_tag }}{{ form.stage_paye }}{{ form.stage_paye.errors }}
+            </div>
+            <div class="fiche-etape" data-depend="issue_contact:joint">
+                {{ form.refugie.label_tag }}{{ form.refugie }}{{ form.refugie.errors }}
+            </div>
+            <div class="fiche-etape" data-depend="issue_contact:joint;refugie:oui">
+                {{ form.pays_origine.label_tag }}{{ form.pays_origine }}{{ form.pays_origine.errors }}
+            </div>
+            <div class="fiche-etape" data-depend="issue_contact:joint">
+                {{ form.handicap.label_tag }}{{ form.handicap }}{{ form.handicap.errors }}
+            </div>
+            <div class="fiche-etape" data-depend="issue_contact:joint;handicap:oui">
+                {{ form.type_handicap.label_tag }}{{ form.type_handicap }}{{ form.type_handicap.errors }}
+            </div>
+
+            <div class="fiche-etape">
+                {{ form.observations.label_tag }}{{ form.observations }}{{ form.observations.errors }}
+            </div>
+        </form>
+
+        <div class="fiche-nav">
+            <button type="button" class="secondary-button" id="fiche-precedent">&larr; Précédent</button>
+            <button type="button" class="primary-button" id="fiche-suivant">Suivant &rarr;</button>
+            <button type="submit" form="fiche-form" class="primary-button" id="fiche-envoyer" hidden>Envoyer la fiche</button>
+        </div>
+    </div>
+    <a href="{{ retour_url }}" class="secondary-button fiche-annuler">Annuler</a>
+</div>
+
+{% include "crud/_recherche_beneficiaire.html" %}
+
+<script>
+(function () {
+    var urlRappel = "{% url 'portail_enqueteurs:rappel_beneficiaire' pk='__PK__' %}";
+    var select = document.getElementById("id_beneficiaire");
+    var panneau = document.getElementById("fiche-rappel");
+
+    function formatDate(iso) {
+        if (!iso) return "Non renseignée";
+        var p = iso.split("-");
+        return p.length === 3 ? (p[2] + "/" + p[1] + "/" + p[0]) : iso;
+    }
+
+    function chargerRappel() {
+        if (!select.value) { panneau.hidden = true; return; }
+        fetch(urlRappel.replace("__PK__", encodeURIComponent(select.value)))
+            .then(function (r) { if (!r.ok) throw new Error("echec"); return r.json(); })
+            .then(function (donnees) {
+                panneau.querySelector('[data-rappel="institution"]').textContent = donnees.institution || "—";
+                panneau.querySelector('[data-rappel="region"]').textContent = donnees.region || "—";
+                panneau.querySelector('[data-rappel="domaine_formation"]').textContent = donnees.domaine_formation || "—";
+                panneau.querySelector('[data-rappel="date_fin_formation"]').textContent = formatDate(donnees.date_fin_formation);
+                panneau.querySelector('[data-rappel="telephone"]').textContent = donnees.telephone || "Non renseigné";
+                panneau.hidden = false;
+            })
+            .catch(function () { panneau.hidden = true; });
+    }
+
+    select.addEventListener("change", chargerRappel);
+    if (select.value) chargerRappel();
+})();
+
+(function () {
+    var form = document.getElementById("fiche-form");
+    var etapes = Array.prototype.slice.call(form.querySelectorAll(".fiche-etape"));
+    var compteur = document.querySelector(".fiche-etape-compteur");
+    var barreRemplie = document.querySelector(".fiche-barre-remplie");
+    var btnPrecedent = document.getElementById("fiche-precedent");
+    var btnSuivant = document.getElementById("fiche-suivant");
+    var btnEnvoyer = document.getElementById("fiche-envoyer");
+    var indexCourant = 0;
+
+    function valeurChamp(nom) {
+        var el = form.querySelector('[name="' + nom + '"]');
+        return el ? (el.value || "") : "";
+    }
+
+    function etapeVisible(etape) {
+        var condition = etape.getAttribute("data-depend");
+        if (!condition) return true;
+        return condition.split(";").every(function (partie) {
+            var morceaux = partie.split(":");
+            var valeurs = morceaux[1].split(",");
+            return valeurs.indexOf(valeurChamp(morceaux[0])) !== -1;
+        });
+    }
+
+    function etapesVisibles() {
+        return etapes.filter(etapeVisible);
+    }
+
+    function afficher(index) {
+        var visibles = etapesVisibles();
+        if (index < 0) index = 0;
+        if (index >= visibles.length) index = visibles.length - 1;
+        indexCourant = index;
+        etapes.forEach(function (e) { e.classList.remove("fiche-etape-active"); });
+        visibles.forEach(function (e, i) { if (i === index) e.classList.add("fiche-etape-active"); });
+        compteur.textContent = "Question " + (index + 1) + " / " + visibles.length;
+        barreRemplie.style.width = (((index + 1) / visibles.length) * 100) + "%";
+        btnPrecedent.hidden = index === 0;
+        var estDerniere = index === visibles.length - 1;
+        btnSuivant.hidden = estDerniere;
+        btnEnvoyer.hidden = !estDerniere;
+    }
+
+    btnSuivant.addEventListener("click", function () {
+        var visibles = etapesVisibles();
+        var actuelle = visibles[indexCourant];
+        var invalides = actuelle.querySelectorAll(":invalid");
+        if (invalides.length) {
+            invalides[0].reportValidity();
+            return;
+        }
+        afficher(indexCourant + 1);
+    });
+    btnPrecedent.addEventListener("click", function () { afficher(indexCourant - 1); });
+    form.addEventListener("change", function () { afficher(indexCourant); });
+
+    var indexErreur = etapes.findIndex(function (e) { return e.querySelector(".errorlist"); });
+    afficher(indexErreur !== -1 ? etapesVisibles().indexOf(etapes[indexErreur]) : 0);
+})();
+</script>
+{% endblock %}
