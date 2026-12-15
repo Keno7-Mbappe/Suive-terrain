@@ -1,3 +1,4 @@
+import threading
 from unittest import mock
 
 from django.test import TestCase
@@ -88,6 +89,14 @@ class NouvelleFicheVague1Tests(TestCase):
         self.assertContains(reponse, "Amina")
         self.assertNotContains(reponse, "Houssein")
 
+    def _attendre_sync_arriere_plan(self):
+        """La synchronisation Kobo est lancée dans un fil nommé en arrière-plan
+        (pour ne pas ralentir la réponse) : on l'attend ici pour pouvoir
+        vérifier son appel de façon déterministe."""
+        for t in threading.enumerate():
+            if t.name == "sync-vague1-arriere-plan":
+                t.join(timeout=5)
+
     def test_la_soumission_est_envoyee_avec_lidentifiant_de_la_session_pas_celui_du_formulaire(self):
         self._connecter("dgfp1")
         with mock.patch("apps.portail_enqueteurs.views.soumettre_vague1") as soumettre, \
@@ -100,6 +109,7 @@ class NouvelleFicheVague1Tests(TestCase):
                 # il ne doit avoir strictement aucun effet sur l'appel à Kobo.
                 "enqueteur": "inap1",
             })
+            self._attendre_sync_arriere_plan()
         self.assertRedirects(reponse, reverse("portail_enqueteurs:nouvelle_fiche"))
         soumettre.assert_called_once()
         identifiant_envoye = soumettre.call_args.args[0]
@@ -116,6 +126,7 @@ class NouvelleFicheVague1Tests(TestCase):
                 "beneficiaire": self.benef_dgfp1.pk,
                 "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "injoignable",
             })
+            self._attendre_sync_arriere_plan()
         self.assertRedirects(reponse, reverse("portail_enqueteurs:nouvelle_fiche"))
 
     def test_impossible_de_soumettre_pour_un_beneficiaire_dun_autre_enqueteur(self):

@@ -1,6 +1,8 @@
 import logging
+import threading
 
 from django.contrib import messages
+from django.db import connections
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -15,6 +17,20 @@ from .models import CompteEnqueteur
 logger = logging.getLogger(__name__)
 
 CLE_SESSION = "identifiant_enqueteur_vague1"
+
+
+def _synchroniser_vague1_en_arriere_plan():
+    """sync_form("vague1") fait plusieurs allers-retours réseau vers Kobo (plusieurs
+    secondes) : lancé dans un fil séparé pour que l'enquêteur voie "Fiche envoyée"
+    tout de suite, sans attendre que la fiche apparaisse dans l'écran de validation.
+    Un échec ici n'est pas grave - la synchronisation manuelle ("Actualiser depuis
+    Kobo") la rattrapera de toute façon."""
+    try:
+        sync_form("vague1")
+    except Exception:
+        logger.exception("Échec de la synchronisation immédiate après soumission vague1")
+    finally:
+        connections.close_all()
 
 
 def connexion(request):
@@ -61,15 +77,10 @@ def nouvelle_fiche(request):
                     "indisponible). Rien n'a été perdu : réessayez dans quelques instants.",
                 )
             else:
-                try:
-                    # Fait apparaître la fiche dans l'écran de validation tout de
-                    # suite, sans attendre qu'un validateur clique sur "Actualiser
-                    # depuis Kobo" - un échec ici n'empêche pas la soumission,
-                    # déjà bien envoyée à Kobo ; la synchronisation manuelle la
-                    # rattrapera de toute façon.
-                    sync_form("vague1")
-                except Exception:
-                    logger.exception("Échec de la synchronisation immédiate après soumission vague1")
+                threading.Thread(
+                    target=_synchroniser_vague1_en_arriere_plan,
+                    name="sync-vague1-arriere-plan", daemon=True,
+                ).start()
                 messages.success(request, "Fiche envoyée.")
                 return redirect("portail_enqueteurs:nouvelle_fiche")
     else:

@@ -1,7 +1,8 @@
-{% extends "base.html" %}
+{% extends "portail_enqueteurs/base_enqueteur.html" %}
 {% block title %}{{ titre }} &ndash; PDCED Skills{% endblock %}
 {% block content %}
 <div class="form-page fiche-page">
+    <a href="{{ retour_url }}" class="fiche-retour">&larr; Retour à l'accueil</a>
     <div class="panel form-panel fiche-vague1" style="--accent: var(--c1-blue)">
         <h3>{{ titre }}</h3>
         <div class="fiche-progression">
@@ -160,7 +161,6 @@
             <button type="submit" form="fiche-form" class="primary-button" id="fiche-envoyer" hidden>Envoyer la fiche</button>
         </div>
     </div>
-    <a href="{{ retour_url }}" class="secondary-button fiche-annuler">Annuler</a>
 </div>
 
 {% include "crud/_recherche_beneficiaire.html" %}

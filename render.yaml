@@ -3,6 +3,7 @@ services:
     name: pdced-skills
     runtime: python
     plan: free
+    region: frankfurt
     buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput"
     preDeployCommand: "python manage.py migrate"
     startCommand: "gunicorn config.wsgi:application"

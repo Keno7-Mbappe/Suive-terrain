@@ -1,0 +1,50 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1E4D8F">
+    <title>{% block title %}Espace enquêteur &ndash; PDCED Skills{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+{# Portail enquêteur : coque entièrement séparée du site de suivi (templates/base.html). #}
+{# L'enquêteur se connecte par un compte CompteEnqueteur, jamais par django.contrib.auth -   #}
+{# il n'a donc techniquement jamais accès aux pages admin, mais il ne doit pas non plus en   #}
+{# voir la navigation : aucun menu, aucun lien "Espace institutions" ici, uniquement ce qui   #}
+{# concerne sa propre saisie de fiches. #}
+<body class="page-enqueteur {% block body_class %}{% endblock %}">
+<div class="enqueteur-app">
+    <header class="enqueteur-topbar">
+        <span class="enqueteur-topbar-brand">
+            <span class="login-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg></span>
+            <span class="enqueteur-topbar-titre">PDCED Skills<small>Espace enquêteur</small></span>
+        </span>
+        {% if identifiant %}
+        <div class="enqueteur-topbar-compte">
+            <span class="enqueteur-topbar-identifiant" title="Connecté en tant que {{ identifiant }}">{{ identifiant }}</span>
+            <form action="{% url 'portail_enqueteurs:deconnexion' %}" method="post" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="link-button" title="Se déconnecter" aria-label="Se déconnecter">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </header>
+    <main class="enqueteur-page">
+        {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+            <li class="{{ message.tags }}">{{ message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+</body>
+</html>
