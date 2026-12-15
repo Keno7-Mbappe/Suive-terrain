@@ -1,4 +1,6 @@
 from django import forms
+from django.db.models import Value
+from django.db.models.functions import Concat
 
 from apps.beneficiaires.models import CAMPS_REFUGIES, TYPES_HANDICAP, Beneficiaire
 from apps.suivis.models import (
@@ -109,9 +111,16 @@ class FicheSuiviVague1Form(forms.Form):
     def __init__(self, *args, identifiant_enqueteur=None, **kwargs):
         super().__init__(*args, **kwargs)
         self._identifiant_enqueteur = identifiant_enqueteur
+        # Trié sur "prénom nom" reconstitué (et non sur nom/prénom séparément) : c'est
+        # l'ordre de la colonne unique "Nom et prénom" du fichier de répartition remis
+        # aux enquêteurs - prenom contient toujours le 1er mot de cette colonne, nom le
+        # reste. Trier par nom/prénom séparés donnerait un ordre alphabétique différent
+        # de celui de la liste papier/Excel que l'enquêteur a sous les yeux.
         self.fields["beneficiaire"].queryset = Beneficiaire.objects.filter(
             enqueteur_vague1=identifiant_enqueteur
-        ).order_by("nom", "prenom")
+        ).annotate(
+            nom_complet=Concat("prenom", Value(" "), "nom"),
+        ).order_by("nom_complet")
 
     def _obligatoire(self, cleaned, champ, message="Obligatoire pour cette situation."):
         if not cleaned.get(champ):
