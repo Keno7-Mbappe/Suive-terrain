@@ -15,6 +15,15 @@ def _institution(libelle="DGFP"):
     return Institution.objects.create(libelle=libelle, type="dgfp", region="djibouti")
 
 
+class AffichageNomTests(TestCase):
+    def test_str_affiche_le_prenom_avant_le_nom(self):
+        b = Beneficiaire.objects.create(
+            nom="Ali", prenom="Amina", sexe="F", date_naissance=date(1999, 3, 1),
+            region="djibouti", institution=_institution(), date_enregistrement=date(2026, 1, 15),
+        )
+        self.assertEqual(str(b), f"{b.id_beneficiaire} - Amina Ali")
+
+
 class GenerationIdentifiantTests(TestCase):
     def test_premier_beneficiaire_de_lannee(self):
         b = Beneficiaire.objects.create(
