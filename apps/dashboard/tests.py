@@ -125,6 +125,17 @@ class DashboardViewsTests(TestCase):
         self.assertEqual(tunnel["Certifiés"]["valeur"], 1)
         self.assertEqual(tunnel["Certifiés"]["conversion"], 100.0)
 
+    def test_stages_avec_et_sans_formation_sont_distingues(self):
+        # Deux notions distinctes : le stage qui suit une vraie formation du projet
+        # (Insertion.situation_prof="stage") et le stage qui en tient lieu, placement
+        # direct sans formation du projet (Beneficiaire.est_stagiaire=True).
+        avec_formation = _beneficiaire(self.institution, nom="AvecFormation")
+        Insertion.objects.create(beneficiaire=avec_formation, situation_prof="stage", date_insertion=date(2025, 7, 1))
+        _beneficiaire(self.institution, nom="SansFormation", est_stagiaire=True)
+        response = self.client.get(reverse("dashboard:public"))
+        self.assertEqual(response.context["total_stages_avec_formation"], 1)
+        self.assertEqual(response.context["total_stagiaires"], 1)
+
     def test_parcours_regions_domaines_se_decoupent_par_institution_sans_filtre(self):
         # Vue "toutes institutions" : les barres (parcours, régions, domaines) doivent
         # se découper par institution (une couleur par institution) plutôt que de rester

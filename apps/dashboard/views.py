@@ -178,9 +178,13 @@ def _calculer_contexte(
     stats_insertions = insertions.aggregate(
         inseres=Count("beneficiaire", filter=Q(situation_prof__in=situations_insertion), distinct=True),
         delai=Avg("delai_insertion_mois", filter=Q(situation_prof__in=situations_insertion)),
+        # Stage qui suit une vraie formation du projet (par opposition à total_stagiaires
+        # ci-dessous, le stage SANS formation du projet - cf. commentaire ci-dessus).
+        stages_avec_formation=Count("beneficiaire", filter=Q(situation_prof="stage"), distinct=True),
     )
     total_inseres = stats_insertions["inseres"]
     delai = stats_insertions["delai"]
+    total_stages_avec_formation = stats_insertions["stages_avec_formation"]
     total_stagiaires = profil["stagiaires"]
 
     satisfactions = Satisfaction.objects.filter(beneficiaire__in=beneficiaires)
@@ -366,6 +370,7 @@ def _calculer_contexte(
         "total_certifies": total_certifies,
         "total_certificats": total_certificats,
         "total_inseres": total_inseres,
+        "total_stages_avec_formation": total_stages_avec_formation,
         "total_stagiaires": total_stagiaires,
         "total_suivis": total_suivis,
         "taux_formes": _taux(total_formes, total_beneficiaires),
