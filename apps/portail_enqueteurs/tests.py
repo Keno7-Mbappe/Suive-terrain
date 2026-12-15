@@ -90,7 +90,8 @@ class NouvelleFicheVague1Tests(TestCase):
 
     def test_la_soumission_est_envoyee_avec_lidentifiant_de_la_session_pas_celui_du_formulaire(self):
         self._connecter("dgfp1")
-        with mock.patch("apps.portail_enqueteurs.views.soumettre_vague1") as soumettre:
+        with mock.patch("apps.portail_enqueteurs.views.soumettre_vague1") as soumettre, \
+                mock.patch("apps.portail_enqueteurs.views.sync_form") as sync:
             reponse = self.client.post(reverse("portail_enqueteurs:nouvelle_fiche"), {
                 "beneficiaire": self.benef_dgfp1.pk,
                 "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "joint",
@@ -103,6 +104,19 @@ class NouvelleFicheVague1Tests(TestCase):
         soumettre.assert_called_once()
         identifiant_envoye = soumettre.call_args.args[0]
         self.assertEqual(identifiant_envoye, "dgfp1")
+        # La fiche doit apparaître dans l'écran de validation sans attendre un
+        # clic manuel sur "Actualiser depuis Kobo".
+        sync.assert_called_once_with("vague1")
+
+    def test_echec_de_la_synchronisation_immediate_n_empeche_pas_le_succes(self):
+        self._connecter("dgfp1")
+        with mock.patch("apps.portail_enqueteurs.views.soumettre_vague1"), \
+                mock.patch("apps.portail_enqueteurs.views.sync_form", side_effect=RuntimeError("Kobo indisponible")):
+            reponse = self.client.post(reverse("portail_enqueteurs:nouvelle_fiche"), {
+                "beneficiaire": self.benef_dgfp1.pk,
+                "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "injoignable",
+            })
+        self.assertRedirects(reponse, reverse("portail_enqueteurs:nouvelle_fiche"))
 
     def test_impossible_de_soumettre_pour_un_beneficiaire_dun_autre_enqueteur(self):
         self._connecter("dgfp1")

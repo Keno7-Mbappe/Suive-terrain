@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ titre }} &ndash; PDCED Skills{% endblock %}
 {% block content %}
-<div class="form-page">
+<div class="form-page fiche-page">
     <div class="panel form-panel fiche-vague1" style="--accent: var(--c1-blue)">
         <h3>{{ titre }}</h3>
         <div class="fiche-progression">
@@ -15,7 +15,7 @@
             {% csrf_token %}
 
             <div class="fiche-etape">
-                {{ form.beneficiaire.label_tag }}
+                <label class="question-label" for="id_beneficiaire">{{ form.beneficiaire.label }}</label>
                 {{ form.beneficiaire }}
                 {{ form.beneficiaire.errors }}
                 <div class="fiche-rappel" id="fiche-rappel" hidden>
@@ -31,45 +31,126 @@
             </div>
 
             <div class="fiche-etape">
-                {{ form.canal.label_tag }}{{ form.canal }}{{ form.canal.errors }}
+                <span class="question-label">{{ form.canal.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.canal %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.canal.errors }}
             </div>
+
             <div class="fiche-etape">
-                {{ form.date_contact.label_tag }}{{ form.date_contact }}{{ form.date_contact.errors }}
+                <label class="question-label" for="id_date_contact">{{ form.date_contact.label }}</label>
+                {{ form.date_contact }}
+                {{ form.date_contact.errors }}
             </div>
+
             <div class="fiche-etape">
-                {{ form.issue_contact.label_tag }}{{ form.issue_contact }}{{ form.issue_contact.errors }}
+                <span class="question-label">{{ form.issue_contact.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.issue_contact %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.issue_contact.errors }}
             </div>
 
             <div class="fiche-etape" data-depend="issue_contact:joint">
-                {{ form.parcours.label_tag }}{{ form.parcours }}{{ form.parcours.errors }}
+                <span class="question-label">{{ form.parcours.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.parcours %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.parcours.errors }}
             </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint">
-                {{ form.situation.label_tag }}{{ form.situation }}{{ form.situation.errors }}
+                <span class="question-label">{{ form.situation.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.situation %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.situation.errors }}
             </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint">
-                {{ form.lien_formation.label_tag }}{{ form.lien_formation }}{{ form.lien_formation.errors }}
+                <span class="question-label">{{ form.lien_formation.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.lien_formation %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.lien_formation.errors }}
             </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
-                {{ form.statut_stage.label_tag }}{{ form.statut_stage }}{{ form.statut_stage.errors }}
+                <span class="question-label">{{ form.statut_stage.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.statut_stage %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.statut_stage.errors }}
             </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint;situation:stage,stage_formation">
-                {{ form.stage_paye.label_tag }}{{ form.stage_paye }}{{ form.stage_paye.errors }}
+                <span class="question-label">{{ form.stage_paye.label }}</span>
+                <div class="choix-groupe choix-groupe-binaire">
+                    {% for bouton in form.stage_paye %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.stage_paye.errors }}
             </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint">
-                {{ form.refugie.label_tag }}{{ form.refugie }}{{ form.refugie.errors }}
+                <span class="question-label">{{ form.refugie.label }}</span>
+                <div class="choix-groupe choix-groupe-binaire">
+                    {% for bouton in form.refugie %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.refugie.errors }}
             </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint;refugie:oui">
-                {{ form.pays_origine.label_tag }}{{ form.pays_origine }}{{ form.pays_origine.errors }}
+                <span class="question-label">{{ form.pays_origine.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.pays_origine %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.pays_origine.errors }}
             </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint">
-                {{ form.handicap.label_tag }}{{ form.handicap }}{{ form.handicap.errors }}
+                <span class="question-label">{{ form.handicap.label }}</span>
+                <div class="choix-groupe choix-groupe-binaire">
+                    {% for bouton in form.handicap %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.handicap.errors }}
             </div>
+
             <div class="fiche-etape" data-depend="issue_contact:joint;handicap:oui">
-                {{ form.type_handicap.label_tag }}{{ form.type_handicap }}{{ form.type_handicap.errors }}
+                <span class="question-label">{{ form.type_handicap.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.type_handicap %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.type_handicap.errors }}
             </div>
 
             <div class="fiche-etape">
-                {{ form.observations.label_tag }}{{ form.observations }}{{ form.observations.errors }}
+                <label class="question-label" for="id_observations">{{ form.observations.label }}</label>
+                <p class="question-sous-titre">Facultatif.</p>
+                {{ form.observations }}
+                {{ form.observations.errors }}
             </div>
         </form>
 
@@ -126,8 +207,13 @@
     var indexCourant = 0;
 
     function valeurChamp(nom) {
-        var el = form.querySelector('[name="' + nom + '"]');
-        return el ? (el.value || "") : "";
+        var elements = form.querySelectorAll('[name="' + nom + '"]');
+        if (!elements.length) return "";
+        if (elements.length > 1) {
+            var coche = form.querySelector('[name="' + nom + '"]:checked');
+            return coche ? coche.value : "";
+        }
+        return elements[0].value || "";
     }
 
     function etapeVisible(etape) {

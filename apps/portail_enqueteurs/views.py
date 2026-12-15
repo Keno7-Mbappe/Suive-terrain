@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from apps.beneficiaires.models import Beneficiaire
 from apps.imports.kobo_beneficiaires import ligne_beneficiaire
-from apps.imports.services import soumettre_vague1
+from apps.imports.services import soumettre_vague1, sync_form
 
 from .forms import FicheSuiviVague1Form
 from .models import CompteEnqueteur
@@ -61,6 +61,15 @@ def nouvelle_fiche(request):
                     "indisponible). Rien n'a été perdu : réessayez dans quelques instants.",
                 )
             else:
+                try:
+                    # Fait apparaître la fiche dans l'écran de validation tout de
+                    # suite, sans attendre qu'un validateur clique sur "Actualiser
+                    # depuis Kobo" - un échec ici n'empêche pas la soumission,
+                    # déjà bien envoyée à Kobo ; la synchronisation manuelle la
+                    # rattrapera de toute façon.
+                    sync_form("vague1")
+                except Exception:
+                    logger.exception("Échec de la synchronisation immédiate après soumission vague1")
                 messages.success(request, "Fiche envoyée.")
                 return redirect("portail_enqueteurs:nouvelle_fiche")
     else:
