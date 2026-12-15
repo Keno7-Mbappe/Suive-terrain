@@ -20,6 +20,15 @@ SITUATIONS_STAGE = ("stage", "stage_formation")
 SITUATIONS_SANS_EMPLOI = ("recherche", "etudes", "inactif")
 
 
+class BeneficiaireChoiceField(forms.ModelChoiceField):
+    """Affiche "prénom nom" (et non Beneficiaire.__str__, qui est "nom prénom") pour
+    retrouver l'ordre d'écriture de la colonne "Nom et prénom" du fichier de
+    répartition remis aux enquêteurs."""
+
+    def label_from_instance(self, obj):
+        return f"{obj.id_beneficiaire} - {obj.prenom} {obj.nom}"
+
+
 class FicheSuiviVague1Form(forms.Form):
     """Reprend les questions du questionnaire Kobo « vague 1 » de décembre 2026
     (Dernier kobo+repartionenqueteur/PDCED-Skills_kobo-enquete-terrain_14-12-26.xlsx)
@@ -38,7 +47,7 @@ class FicheSuiviVague1Form(forms.Form):
     affiche que si `beneficiaire.est_refugie`/`situation_handicap` l'indique) -
     `clean()` applique la même règle côté serveur."""
 
-    beneficiaire = forms.ModelChoiceField(
+    beneficiaire = BeneficiaireChoiceField(
         queryset=Beneficiaire.objects.none(), label="Bénéficiaire",
         empty_label="— Choisir —",
     )
