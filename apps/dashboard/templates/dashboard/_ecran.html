@@ -5,16 +5,16 @@
         <div>
             <span class="eyebrow">{% if est_public %}Transparence &middot; ONEQ / MENFOP{% else %}Vue d'ensemble{% endif %}</span>
             <h1>{% if est_public %}Résultats du programme de formation{% else %}Tableau de bord{% endif %}</h1>
-            <p>{% if est_public %}Insertion et satisfaction des bénéficiaires &mdash; DGFP, INAP, ANEFIP &middot; données agrégées et anonymisées{% else %}Parcours, satisfaction et répartition des bénéficiaires de tous les cycles{% endif %}</p>
+            <p>{% if est_public %}Insertion et satisfaction des bénéficiaires &mdash; DGFP, INAP, ANEFIP &middot; données agrégées et anonymisées{% else %}Parcours, satisfaction et répartition des bénéficiaires de toutes les vagues{% endif %}</p>
         </div>
         <div class="dash-tools">
             <form method="get" class="filters">
                 <div class="filter-field">
-                    <label for="cycle">Cycle</label>
-                    <select name="cycle" id="cycle" onchange="this.form.submit()">
-                        <option value="">Tous les cycles</option>
-                        {% for cycle in cycles %}
-                        <option value="{{ cycle.id }}" {% if filtre_cycle == cycle.id|stringformat:"s" %}selected{% endif %}>{{ cycle.libelle }}</option>
+                    <label for="vague">Vague</label>
+                    <select name="vague" id="vague" onchange="this.form.submit()">
+                        <option value="">Toutes les vagues</option>
+                        {% for code, libelle in vagues_disponibles %}
+                        <option value="{{ code }}" {% if filtre_vague == code %}selected{% endif %}>{{ libelle }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -87,7 +87,7 @@
                     </select>
                 </div>
                 {% if filtre_region or filtre_sexe or filtre_certification or filtre_refugie or filtre_handicap or filtre_stagiaire %}
-                <a href="?{% if filtre_cycle %}cycle={{ filtre_cycle }}&{% endif %}{% if filtre_institution %}institution={{ filtre_institution }}&{% endif %}{% if filtre_domaine %}domaine={{ filtre_domaine }}&{% endif %}" class="reset-link">&times; Réinitialiser</a>
+                <a href="?{% if filtre_vague %}vague={{ filtre_vague }}&{% endif %}{% if filtre_institution %}institution={{ filtre_institution }}&{% endif %}{% if filtre_domaine %}domaine={{ filtre_domaine }}&{% endif %}" class="reset-link">&times; Réinitialiser</a>
                 {% endif %}
             </form>
         </div>
@@ -209,7 +209,7 @@
                 </div>
                 <div class="duo">
                     <div><span>Répondants</span><strong data-compte="{{ nb_repondants }}">{{ nb_repondants }}</strong></div>
-                    <div><span>Taux de réponse</span><strong title="Part des {{ total_beneficiaires }} bénéficiaires enregistrés ayant répondu à l'enquête de satisfaction (cycle sélectionné si un cycle est filtré)" data-compte="{{ taux_reponse|stringformat:'.1f' }}" data-suffixe=" %">{{ taux_reponse|floatformat:"0" }} %</strong></div>
+                    <div><span>Taux de réponse</span><strong title="Part des {{ total_beneficiaires }} bénéficiaires enregistrés ayant répondu à l'enquête de satisfaction (vague sélectionnée si une vague est filtrée)" data-compte="{{ taux_reponse|stringformat:'.1f' }}" data-suffixe=" %">{{ taux_reponse|floatformat:"0" }} %</strong></div>
                 </div>
                 <ul class="notes">
                     {% for d in dimensions %}

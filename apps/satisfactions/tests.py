@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from apps.beneficiaires.models import Beneficiaire
 from apps.comptes.models import Profile
-from apps.referentiels.models import CycleEnquete, Institution
+from apps.referentiels.models import Institution
 
 from .models import Satisfaction, SatisfactionInstitution
 
@@ -14,9 +14,6 @@ from .models import Satisfaction, SatisfactionInstitution
 class SatisfactionViewsTests(TestCase):
     def setUp(self):
         self.eftp = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
-        self.cycle = CycleEnquete.objects.create(
-            libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30)
-        )
         self.beneficiaire = Beneficiaire.objects.create(
             nom="Ali", prenom="Amina", sexe="F", date_naissance=date(1999, 3, 1),
             region="djibouti", institution=self.eftp,
@@ -27,13 +24,13 @@ class SatisfactionViewsTests(TestCase):
     def test_creer_satisfaction_beneficiaire(self):
         self.client.force_login(self.saisie)
         response = self.client.post(reverse("satisfactions:creer"), {
-            "beneficiaire": self.beneficiaire.pk, "cycle": self.cycle.pk,
+            "beneficiaire": self.beneficiaire.pk, "vague": "m3",
             "note_formation": 4, "note_formateurs": 5, "note_contenus": 4,
             "note_equipements": 3, "note_accueil": 4,
             "amelioration_employabilite": "tout_a_fait", "recommande": "on",
         })
         self.assertEqual(response.status_code, 302)
-        satisfaction = Satisfaction.objects.get(beneficiaire=self.beneficiaire, cycle=self.cycle)
+        satisfaction = Satisfaction.objects.get(beneficiaire=self.beneficiaire, vague="m3")
         self.assertEqual(satisfaction.note_globale, 4.0)
 
     def test_creer_satisfaction_institution_verrouille_institution(self):
@@ -41,12 +38,12 @@ class SatisfactionViewsTests(TestCase):
         self.client.force_login(self.saisie)
         response = self.client.post(reverse("satisfactions:creer_institution"), {
             "institution": autre_institution.pk,  # tentative de forcer une autre institution
-            "cycle": self.cycle.pk,
+            "vague": "m3",
             "note_qualite_donnees": 4, "note_outils_collecte": 4, "note_tableaux_bord": 4,
             "note_appui_technique": 4, "note_coordination": 4, "utilite_dispositif": "pleinement",
         })
         self.assertEqual(response.status_code, 302)
-        reponse = SatisfactionInstitution.objects.get(cycle=self.cycle)
+        reponse = SatisfactionInstitution.objects.get(vague="m3")
         self.assertEqual(reponse.institution_id, self.eftp.pk)
 
     def test_liste_institution_accessible(self):
@@ -59,15 +56,12 @@ class SatisfactionSupprimerViewTests(TestCase):
     def setUp(self):
         self.dgfp = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
         self.inap = Institution.objects.create(libelle="INAP", type="inap", region="djibouti")
-        self.cycle = CycleEnquete.objects.create(
-            libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30)
-        )
         self.beneficiaire = Beneficiaire.objects.create(
             nom="Ali", prenom="Amina", sexe="F", date_naissance=date(1999, 3, 1),
             region="djibouti", institution=self.dgfp,
         )
         self.satisfaction = Satisfaction.objects.create(
-            beneficiaire=self.beneficiaire, cycle=self.cycle,
+            beneficiaire=self.beneficiaire, vague="m3",
             note_formation=4, note_formateurs=4, note_contenus=4, note_equipements=4, note_accueil=4,
             amelioration_employabilite="tout_a_fait", recommande=True,
         )
@@ -93,7 +87,7 @@ class SatisfactionSupprimerViewTests(TestCase):
             region="djibouti", institution=self.inap,
         )
         satisfaction_inap = Satisfaction.objects.create(
-            beneficiaire=beneficiaire_inap, cycle=self.cycle,
+            beneficiaire=beneficiaire_inap, vague="m3",
             note_formation=4, note_formateurs=4, note_contenus=4, note_equipements=4, note_accueil=4,
             amelioration_employabilite="tout_a_fait", recommande=True,
         )
@@ -107,11 +101,8 @@ class SatisfactionInstitutionSupprimerViewTests(TestCase):
     def setUp(self):
         self.dgfp = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
         self.inap = Institution.objects.create(libelle="INAP", type="inap", region="djibouti")
-        self.cycle = CycleEnquete.objects.create(
-            libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30)
-        )
         self.satisfaction = SatisfactionInstitution.objects.create(
-            institution=self.dgfp, cycle=self.cycle,
+            institution=self.dgfp, vague="m3",
             note_qualite_donnees=4, note_outils_collecte=4, note_tableaux_bord=4,
             note_appui_technique=4, note_coordination=4, utilite_dispositif="pleinement",
         )
@@ -133,7 +124,7 @@ class SatisfactionInstitutionSupprimerViewTests(TestCase):
 
     def test_ne_peut_pas_supprimer_une_satisfaction_dune_autre_institution(self):
         satisfaction_inap = SatisfactionInstitution.objects.create(
-            institution=self.inap, cycle=self.cycle,
+            institution=self.inap, vague="m3",
             note_qualite_donnees=4, note_outils_collecte=4, note_tableaux_bord=4,
             note_appui_technique=4, note_coordination=4, utilite_dispositif="pleinement",
         )
@@ -146,9 +137,6 @@ class SatisfactionInstitutionSupprimerViewTests(TestCase):
 class SatisfactionListViewFiltresTests(TestCase):
     def setUp(self):
         self.dgfp = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
-        self.cycle = CycleEnquete.objects.create(
-            libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30)
-        )
         self.beneficiaire1 = Beneficiaire.objects.create(
             nom="Ali", prenom="Amina", sexe="F", date_naissance=date(1999, 3, 1),
             region="djibouti", institution=self.dgfp,
@@ -158,12 +146,12 @@ class SatisfactionListViewFiltresTests(TestCase):
             region="djibouti", institution=self.dgfp,
         )
         Satisfaction.objects.create(
-            beneficiaire=self.beneficiaire1, cycle=self.cycle,
+            beneficiaire=self.beneficiaire1, vague="m3",
             note_formation=4, note_formateurs=4, note_contenus=4, note_equipements=4, note_accueil=4,
             amelioration_employabilite="tout_a_fait", recommande=True,
         )
         Satisfaction.objects.create(
-            beneficiaire=self.beneficiaire2, cycle=self.cycle,
+            beneficiaire=self.beneficiaire2, vague="m3",
             note_formation=2, note_formateurs=2, note_contenus=2, note_equipements=2, note_accueil=2,
             amelioration_employabilite="pas_du_tout", recommande=False,
         )

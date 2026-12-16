@@ -90,9 +90,9 @@ class DashboardViewsTests(TestCase):
         self.assertContains(response, "Pas encore d'insertions")
 
     def test_filtres_non_numeriques_sont_ignores(self):
-        response = self.client.get(reverse("dashboard:public"), {"cycle": "abc", "institution": "1; DROP TABLE"})
+        response = self.client.get(reverse("dashboard:public"), {"vague": "abc", "institution": "1; DROP TABLE"})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["filtre_cycle"], "")
+        self.assertEqual(response.context["filtre_vague"], "")
         self.assertEqual(response.context["filtre_institution"], "")
 
     def test_parcours_et_taux_de_passage(self):

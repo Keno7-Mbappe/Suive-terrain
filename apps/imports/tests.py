@@ -15,7 +15,7 @@ from apps.beneficiaires.models import Beneficiaire
 from apps.certifications.models import Certification
 from apps.comptes.models import Profile
 from apps.formations.models import Formation
-from apps.referentiels.models import CycleEnquete, Institution
+from apps.referentiels.models import Institution
 
 from .models import KoboSoumission
 from .services import traiter_soumission
@@ -26,7 +26,6 @@ FICHIERS_KOBO = ["suivi_et_satisfaction.xlsx", "satisfaction_institution.xlsx"]
 class ExportKoboChoicesTests(TestCase):
     def setUp(self):
         self.institution = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
-        CycleEnquete.objects.create(libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30))
         self.beneficiaire = Beneficiaire.objects.create(
             nom="Ali", prenom="Amina", sexe="F", date_naissance=date(1999, 3, 1),
             region="djibouti", institution=self.institution, telephone="77000000",
@@ -153,7 +152,6 @@ class TraiterSoumissionTests(TestCase):
     def test_soumission_avec_module_satisfaction_cree_aussi_une_satisfaction(self):
         from apps.satisfactions.models import Satisfaction
 
-        CycleEnquete.objects.create(libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30))
         soumission = KoboSoumission.objects.create(
             type_formulaire="suivi", kobo_submission_id="3", statut="nouveau",
             donnees_brutes={
@@ -163,7 +161,6 @@ class TraiterSoumissionTests(TestCase):
                 "module_suivi/vague": "m3",
                 "module_suivi/situation": "inactif",
                 "bascule/faire_satisfaction": "oui",
-                "bascule/cycle": "cycle_1",
                 "bascule/note_formation": 4, "bascule/note_formateurs": 5, "bascule/note_contenus": 4,
                 "bascule/note_equipements": 4, "bascule/note_conditions": 5,
                 "bascule/employabilite": "tout_a_fait", "bascule/recommande": "oui",
@@ -172,6 +169,9 @@ class TraiterSoumissionTests(TestCase):
         reussite = traiter_soumission(soumission)
         self.assertTrue(reussite)
         satisfaction = Satisfaction.objects.get(beneficiaire=self.beneficiaire)
+        # Pas de question "cycle"/"vague" separee pour la satisfaction : elle reprend
+        # la vague deja repondue dans module_suivi (cf. apps.imports.services._integrer_suivi).
+        self.assertEqual(satisfaction.vague, "m3")
         self.assertEqual(satisfaction.note_accueil, 5)
         self.assertTrue(satisfaction.recommande)
 

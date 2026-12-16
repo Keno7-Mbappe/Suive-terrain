@@ -16,13 +16,13 @@ def brancher_signaux():
     from apps.formations.models import Formation
     from apps.imports.models import KoboSoumission
     from apps.insertions.models import Insertion
-    from apps.referentiels.models import CycleEnquete, Institution
+    from apps.referentiels.models import Institution
     from apps.satisfactions.models import Satisfaction, SatisfactionInstitution
     from apps.suivis.models import Suivi
 
     for modele in (
         Beneficiaire, Certification, Formation, Insertion, Suivi, Satisfaction,
-        SatisfactionInstitution, KoboSoumission, CycleEnquete, Institution,
+        SatisfactionInstitution, KoboSoumission, Institution,
     ):
         post_save.connect(vider_cache_tableau_de_bord, sender=modele, dispatch_uid=f"cache-{modele.__name__}-save")
         post_delete.connect(vider_cache_tableau_de_bord, sender=modele, dispatch_uid=f"cache-{modele.__name__}-del")

@@ -10,7 +10,7 @@ from apps.certifications.models import Certification
 from apps.formations.models import Formation
 from apps.imports.models import KoboSoumission
 from apps.insertions.models import SITUATIONS_PRO, Insertion
-from apps.referentiels.models import REGIONS, CycleEnquete, Institution
+from apps.referentiels.models import REGIONS, Institution
 from apps.satisfactions.models import Satisfaction, SatisfactionInstitution
 from apps.suivis.models import VAGUES, Suivi
 
@@ -111,7 +111,7 @@ def _compter_anomalies(beneficiaires):
 
 
 def _calculer_contexte(
-    cycle_id, institution_id, domaine="", region="", sexe="", certification="", refugie="", handicap="",
+    vague, institution_id, domaine="", region="", sexe="", certification="", refugie="", handicap="",
     stagiaire="",
 ):
     """Toutes les statistiques du tableau de bord. Les requêtes sont regroupées
@@ -188,10 +188,10 @@ def _calculer_contexte(
     total_stagiaires = profil["stagiaires"]
 
     satisfactions = Satisfaction.objects.filter(beneficiaire__in=beneficiaires)
-    if cycle_id:
-        satisfactions = satisfactions.filter(cycle_id=cycle_id)
-    # Un bénéficiaire peut répondre à chaque cycle : on compte les personnes, pas les
-    # réponses, sinon le taux de réponse dépasserait 100 % sans filtre de cycle.
+    if vague:
+        satisfactions = satisfactions.filter(vague=vague)
+    # Un bénéficiaire peut répondre à chaque vague : on compte les personnes, pas les
+    # réponses, sinon le taux de réponse dépasserait 100 % sans filtre de vague.
     notes = satisfactions.aggregate(
         nb_repondants=Count("beneficiaire", distinct=True), **{d: Avg(d) for d in DIMENSIONS}
     )
@@ -205,8 +205,8 @@ def _calculer_contexte(
     reponses_institution = SatisfactionInstitution.objects.all()
     if institution_id:
         reponses_institution = reponses_institution.filter(institution_id=institution_id)
-    if cycle_id:
-        reponses_institution = reponses_institution.filter(cycle_id=cycle_id)
+    if vague:
+        reponses_institution = reponses_institution.filter(vague=vague)
     notes_institution = reponses_institution.aggregate(
         nb=Count("id"), **{d: Avg(d) for d in DIMENSIONS_INSTITUTION}
     )
@@ -272,14 +272,10 @@ def _calculer_contexte(
         a["hauteur"] = round(a["valeur"] / max_age * 100) if max_age else 0
         a["segments"] = _segments_institution(ages_par_institution.get(a["libelle"], {}), a["valeur"])
 
-    # Cycles d'enquête (filtre + satisfaction par cycle, cf. plus haut - indépendant
-    # de l'évolution par vague ci-dessous, qui porte sur un tout autre decoupage temporel).
-    cycles = list(CycleEnquete.objects.order_by("date_debut"))
-
     # --- évolution du taux d'insertion par vague de suivi (M+3/M+6/M+12) : une vague
     # sans aucune réponse n'a pas encore de résultat (distinct d'un résultat à 0 %).
-    # Pas de courbe de satisfaction ici : Satisfaction est liée à un cycle d'enquête,
-    # pas à une vague de suivi, les deux decoupages temporels sont indépendants. ---
+    # La satisfaction (filtre + courbe ci-dessus) partage désormais le même découpage
+    # en vagues - cf. filtre `vague` plus haut.
     suivis_vague1_qs = Suivi.objects.filter(beneficiaire__in=beneficiaires)
     repondants_par_vague = dict(
         suivis_vague1_qs.values("vague").annotate(total=Count("beneficiaire", distinct=True))
@@ -438,7 +434,7 @@ def _calculer_contexte(
             },
         },
         "institutions": list(Institution.objects.values("id", "libelle")),
-        "cycles": [{"id": c.pk, "libelle": c.libelle} for c in cycles],
+        "vagues_disponibles": VAGUES,
         # Liste complète (pas seulement le top 5 affiché dans la carte "Domaines") pour le
         # menu déroulant : avec plusieurs institutions, il y a trop de filières distinctes
         # pour toutes tenir dans la carte elle-même (cf. demande utilisateur).
@@ -620,11 +616,12 @@ def vue_ensemble(request):
 
 
 def _contexte_dashboard(request):
-    # Ces valeurs viennent de l'URL : on n'accepte que des identifiants numériques,
-    # sauf le domaine (texte libre saisi dans les listes nominatives importées).
-    cycle_id = request.GET.get("cycle", "")
+    # Ces valeurs viennent de l'URL : on n'accepte que des identifiants numériques
+    # (ou un code de vague connu), sauf le domaine (texte libre saisi dans les
+    # listes nominatives importées).
+    vague = request.GET.get("vague", "")
     institution_id = request.GET.get("institution", "")
-    cycle_id = cycle_id if cycle_id.isdigit() else ""
+    vague = vague if vague in dict(VAGUES) else ""
     institution_id = institution_id if institution_id.isdigit() else ""
     domaine = request.GET.get("domaine", "").strip()[:150]
     region = request.GET.get("region", "") if request.GET.get("region", "") in dict(REGIONS) else ""
@@ -642,13 +639,13 @@ def _contexte_dashboard(request):
     # clé de cache memcached (LocMemCache s'en moque, mais autant rester portable).
     cle_domaine = hashlib.md5(domaine.encode()).hexdigest()[:12] if domaine else ""
     cle_cache = (
-        f"dashboard:{cycle_id}:{institution_id}:{cle_domaine}:{region}:{sexe}:"
+        f"dashboard:{vague}:{institution_id}:{cle_domaine}:{region}:{sexe}:"
         f"{certification}:{refugie}:{handicap}:{stagiaire}"
     )
     contexte = cache.get(cle_cache)
     if contexte is None:
         contexte = _calculer_contexte(
-            cycle_id, institution_id, domaine, region, sexe, certification, refugie, handicap, stagiaire,
+            vague, institution_id, domaine, region, sexe, certification, refugie, handicap, stagiaire,
         )
         cache.set(cle_cache, contexte, DUREE_CACHE_SECONDES)
     # Code d'institution (dgfp/inap/anefip) de l'institution filtrée, pour recolorer tout
@@ -658,7 +655,7 @@ def _contexte_dashboard(request):
         Institution.objects.filter(pk=institution_id).values_list("type", flat=True).first() if institution_id else ""
     )
     return {
-        **contexte, "filtre_cycle": cycle_id, "filtre_institution": institution_id, "filtre_domaine": domaine,
+        **contexte, "filtre_vague": vague, "filtre_institution": institution_id, "filtre_domaine": domaine,
         "filtre_region": region, "filtre_sexe": sexe, "filtre_certification": certification,
         "filtre_refugie": refugie, "filtre_handicap": handicap, "filtre_stagiaire": stagiaire,
         "theme_institution": theme_institution or "",

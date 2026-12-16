@@ -1,5 +1,7 @@
 from django.db import models
 
+from apps.suivis.models import VAGUES
+
 NOTES = [(i, str(i)) for i in range(1, 6)]
 
 AMELIORATIONS_EMPLOYABILITE = [
@@ -22,10 +24,7 @@ class Satisfaction(models.Model):
         "beneficiaires.Beneficiaire", on_delete=models.CASCADE, related_name="satisfactions",
         verbose_name="Bénéficiaire",
     )
-    cycle = models.ForeignKey(
-        "referentiels.CycleEnquete", on_delete=models.CASCADE, related_name="satisfactions",
-        verbose_name="Cycle d'enquête",
-    )
+    vague = models.CharField("Vague de suivi", max_length=3, choices=VAGUES)
     note_formation = models.PositiveSmallIntegerField("Note formation", choices=NOTES)
     note_formateurs = models.PositiveSmallIntegerField("Note formateurs", choices=NOTES)
     note_contenus = models.PositiveSmallIntegerField("Note contenus", choices=NOTES)
@@ -46,11 +45,11 @@ class Satisfaction(models.Model):
     )
 
     class Meta:
-        unique_together = [("beneficiaire", "cycle")]
-        ordering = ["-cycle__date_debut"]
+        unique_together = [("beneficiaire", "vague")]
+        ordering = ["-id"]
 
     def __str__(self):
-        return f"{self.beneficiaire_id} - {self.cycle}"
+        return f"{self.beneficiaire_id} - {self.get_vague_display()}"
 
     @property
     def note_globale(self):
@@ -69,10 +68,7 @@ class SatisfactionInstitution(models.Model):
         "referentiels.Institution", on_delete=models.CASCADE, related_name="satisfactions_institution",
         verbose_name="Institution",
     )
-    cycle = models.ForeignKey(
-        "referentiels.CycleEnquete", on_delete=models.CASCADE, related_name="satisfactions_institution",
-        verbose_name="Cycle d'enquête",
-    )
+    vague = models.CharField("Vague de suivi", max_length=3, choices=VAGUES)
     fonction_repondant = models.CharField("Fonction du répondant", max_length=150, blank=True)
     date_reponse = models.DateField("Date de la réponse", null=True, blank=True)
 
@@ -95,13 +91,13 @@ class SatisfactionInstitution(models.Model):
     )
 
     class Meta:
-        unique_together = [("institution", "cycle")]
-        ordering = ["-cycle__date_debut"]
+        unique_together = [("institution", "vague")]
+        ordering = ["-id"]
         verbose_name = "Satisfaction institutionnelle"
         verbose_name_plural = "Satisfactions institutionnelles"
 
     def __str__(self):
-        return f"{self.institution} - {self.cycle}"
+        return f"{self.institution} - {self.get_vague_display()}"
 
     @property
     def note_globale(self):

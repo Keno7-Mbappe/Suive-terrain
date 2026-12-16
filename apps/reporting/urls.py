@@ -6,5 +6,5 @@ app_name = "reporting"
 
 urlpatterns = [
     path("", views.RapportsIndexView.as_view(), name="index"),
-    path("cycle/<int:pk>/excel/", views.RapportCycleExcelView.as_view(), name="cycle_excel"),
+    path("vague/<str:code>/excel/", views.RapportVagueExcelView.as_view(), name="vague_excel"),
 ]

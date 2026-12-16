@@ -9,7 +9,7 @@ class SatisfactionForm(InstitutionScopedBeneficiaireFormMixin, forms.ModelForm):
     class Meta:
         model = Satisfaction
         fields = [
-            "beneficiaire", "cycle", "note_formation", "note_formateurs", "note_contenus",
+            "beneficiaire", "vague", "note_formation", "note_formateurs", "note_contenus",
             "note_equipements", "note_accueil", "amelioration_employabilite", "recommande",
             "raison_non_recommande", "points_positifs", "points_a_ameliorer",
         ]
@@ -24,7 +24,7 @@ class SatisfactionInstitutionForm(forms.ModelForm):
     class Meta:
         model = SatisfactionInstitution
         fields = [
-            "institution", "cycle", "fonction_repondant", "date_reponse",
+            "institution", "vague", "fonction_repondant", "date_reponse",
             "note_qualite_donnees", "note_outils_collecte", "note_tableaux_bord",
             "note_appui_technique", "note_coordination", "utilite_dispositif",
             "difficultes", "recommandations",

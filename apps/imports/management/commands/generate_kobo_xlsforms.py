@@ -54,12 +54,6 @@ ENTETES_SETTINGS = ["form_title", "form_id", "default_language"]
 
 OUI_NON = [("oui", "Oui"), ("non", "Non")]
 
-CYCLES_KOBO = [
-    ("cycle_1", "Cycle 1 – novembre 2026"),
-    ("cycle_2", "Cycle 2 – mai 2027"),
-    ("cycle_3", "Cycle 3 – novembre 2027"),
-]
-
 
 def _ecrire_feuille(classeur, nom_feuille, entetes, lignes):
     feuille = classeur.create_sheet(nom_feuille)
@@ -185,8 +179,6 @@ def _formulaire_suivi_et_satisfaction():
         {"type": "begin_group", "name": "bascule", "label": "Module 2 – Satisfaction", "relevant": joint},
         {"type": "select_one oui_non", "name": "faire_satisfaction",
          "label": "Réaliser le module satisfaction lors de ce contact ?", "required": "yes"},
-        {"type": "select_one cycles", "name": "cycle", "label": "Cycle d'enquête",
-         "relevant": "selected(${faire_satisfaction}, 'oui')", "required": "yes"},
         {"type": "note", "name": "consigne_notes",
          "label": "Sur une échelle de 1 à 5, où 1 signifie « pas du tout satisfait » et 5 « très satisfait », "
                    "comment évaluez-vous les éléments suivants ?",
@@ -229,7 +221,6 @@ def _formulaire_suivi_et_satisfaction():
         "liens_formation": LIENS_FORMATION,
         "demarches": DEMARCHES,
         "oui_non": OUI_NON,
-        "cycles": CYCLES_KOBO,
         "echelle_5": NOTES,
         "amelioration": AMELIORATIONS_EMPLOYABILITE,
         "pays_origine": PAYS_ORIGINE_REFUGIE,
@@ -251,7 +242,7 @@ def _formulaire_satisfaction_institution():
         {"type": "select_one_from_file institutions.csv", "name": "institution", "label": "Institution",
          "required": "yes"},
         {"type": "text", "name": "fonction", "label": "Fonction du répondant"},
-        {"type": "select_one cycles", "name": "cycle", "label": "Cycle d'enquête", "required": "yes"},
+        {"type": "select_one vagues", "name": "vague", "label": "Vague de suivi", "required": "yes"},
         {"type": "date", "name": "date_reponse", "label": "Date de la réponse", "default": "today()"},
         {"type": "end_group", "name": "identification"},
 
@@ -274,7 +265,7 @@ def _formulaire_satisfaction_institution():
         {"type": "text", "name": "recommandations", "label": "Recommandations d'amélioration"},
     ]
     choices = {
-        "cycles": CYCLES_KOBO,
+        "vagues": VAGUES,
         "echelle_5": NOTES,
         "utilite": UTILITE_DISPOSITIF,
     }

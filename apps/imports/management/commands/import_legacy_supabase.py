@@ -20,9 +20,9 @@ from apps.beneficiaires.models import Beneficiaire
 from apps.certifications.models import Certification
 from apps.formations.models import Formation
 from apps.insertions.models import Insertion
-from apps.referentiels.models import CycleEnquete, Institution
+from apps.referentiels.models import Institution
 from apps.satisfactions.models import Satisfaction
-from apps.suivis.models import Suivi
+from apps.suivis.models import VAGUES, Suivi
 
 VILLE_VERS_REGION = {
     "djibouti": "djibouti",
@@ -94,13 +94,13 @@ class Command(BaseCommand):
                 return
 
             institutions_par_id = self._importer_institutions(cur)
-            cycles_par_id = self._importer_cycles(cur)
+            vagues_par_id = self._importer_vagues(cur)
             beneficiaires_par_id = self._importer_beneficiaires(cur, institutions_par_id)
             self._importer_formations(cur, beneficiaires_par_id)
             self._importer_certifications(cur, beneficiaires_par_id)
             self._importer_insertions(cur, beneficiaires_par_id)
             self._importer_suivis(cur, beneficiaires_par_id)
-            self._importer_satisfactions(cur, cycles_par_id, beneficiaires_par_id)
+            self._importer_satisfactions(cur, vagues_par_id, beneficiaires_par_id)
 
         self.stdout.write(self.style.SUCCESS("Import terminé."))
 
@@ -116,15 +116,17 @@ class Command(BaseCommand):
             self.stdout.write(f"Institution {row['code']} -> #{institution.pk}")
         return mapping
 
-    def _importer_cycles(self, cur):
-        cur.execute("SELECT id_cycle, nom_cycle, date_debut, date_fin FROM cycles_enquete")
+    def _importer_vagues(self, cur):
+        """La table legacy `cycles_enquete` n'a pas d'équivalent dans le schéma
+        applicatif (qui raisonne en vagues de suivi M+3/M+6/M+12, propres à chaque
+        bénéficiaire, pas en périodes calendaires communes) : on associe chaque
+        cycle legacy à une vague par rang chronologique (le plus ancien -> M+3)."""
+        cur.execute("SELECT id_cycle FROM cycles_enquete ORDER BY date_debut")
+        codes_vagues = [code for code, _ in VAGUES]
         mapping = {}
-        for row in _dictfetchall(cur):
-            cycle, _ = CycleEnquete.objects.get_or_create(
-                date_debut=row["date_debut"], date_fin=row["date_fin"],
-                defaults={"libelle": row["nom_cycle"]},
-            )
-            mapping[row["id_cycle"]] = cycle
+        for rang, row in enumerate(_dictfetchall(cur)):
+            if rang < len(codes_vagues):
+                mapping[row["id_cycle"]] = codes_vagues[rang]
         return mapping
 
     def _importer_beneficiaires(self, cur, institutions_par_id):
@@ -234,7 +236,7 @@ class Command(BaseCommand):
             total += 1
         self.stdout.write(f"{total} suivi(s) importé(s).")
 
-    def _importer_satisfactions(self, cur, cycles_par_id, beneficiaires_par_id):
+    def _importer_satisfactions(self, cur, vagues_par_id, beneficiaires_par_id):
         cur.execute(
             "SELECT id_beneficiaire, id_cycle, repondant, satisfaction_formation, "
             "satisfaction_formateurs, satisfaction_globale, commentaire FROM satisfactions"
@@ -244,7 +246,8 @@ class Command(BaseCommand):
             if not row["repondant"]:
                 continue
             beneficiaire = beneficiaires_par_id.get(row["id_beneficiaire"])
-            if beneficiaire is None:
+            vague = vagues_par_id.get(row["id_cycle"])
+            if beneficiaire is None or vague is None:
                 continue
             globale = row["satisfaction_globale"] or 3
             note_formation = row["satisfaction_formation"] or globale
@@ -254,7 +257,7 @@ class Command(BaseCommand):
                 "tout_a_fait" if globale >= 4 else "plutot" if globale == 3 else "peu" if globale == 2 else "pas_du_tout"
             )
             Satisfaction.objects.update_or_create(
-                beneficiaire=beneficiaire, cycle=cycles_par_id[row["id_cycle"]],
+                beneficiaire=beneficiaire, vague=vague,
                 defaults={
                     "note_formation": note_formation,
                     "note_formateurs": note_formateurs,

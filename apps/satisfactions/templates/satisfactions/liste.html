@@ -17,11 +17,11 @@
             <input type="search" name="q" id="q" value="{{ recherche }}" placeholder="Nom ou prénom">
         </div>
         <div class="filter-field">
-            <label for="cycle">Cycle</label>
-            <select name="cycle" id="cycle" onchange="this.form.submit()">
-                <option value="">Tous les cycles</option>
-                {% for id, libelle in cycles %}
-                <option value="{{ id }}" {% if filtre_cycle == id|stringformat:"s" %}selected{% endif %}>{{ libelle }}</option>
+            <label for="vague">Vague</label>
+            <select name="vague" id="vague" onchange="this.form.submit()">
+                <option value="">Toutes les vagues</option>
+                {% for code, libelle in vagues %}
+                <option value="{{ code }}" {% if filtre_vague == code %}selected{% endif %}>{{ libelle }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -70,7 +70,7 @@
     <table class="data-table">
         <thead>
             <tr>
-                <th>Bénéficiaire</th><th>Cycle</th><th>Formation</th><th>Formateurs</th><th>Contenus</th>
+                <th>Bénéficiaire</th><th>Vague</th><th>Formation</th><th>Formateurs</th><th>Contenus</th>
                 <th>Équipements</th><th>Accueil</th><th>Note globale</th><th>Employabilité</th>
                 <th>Recommande</th><th></th>
             </tr>
@@ -79,7 +79,7 @@
             {% for s in satisfactions %}
             <tr>
                 <td>{{ s.beneficiaire }}</td>
-                <td>{{ s.cycle }}</td>
+                <td>{{ s.get_vague_display }}</td>
                 <td>{{ s.note_formation }}/5</td>
                 <td>{{ s.note_formateurs }}/5</td>
                 <td>{{ s.note_contenus }}/5</td>

@@ -13,11 +13,11 @@
 <div class="actions-bar actions-bar-bas">
     <form method="get" class="filters">
         <div class="filter-field">
-            <label for="cycle">Cycle</label>
-            <select name="cycle" id="cycle" onchange="this.form.submit()">
-                <option value="">Tous les cycles</option>
-                {% for id, libelle in cycles %}
-                <option value="{{ id }}" {% if filtre_cycle == id|stringformat:"s" %}selected{% endif %}>{{ libelle }}</option>
+            <label for="vague">Vague</label>
+            <select name="vague" id="vague" onchange="this.form.submit()">
+                <option value="">Toutes les vagues</option>
+                {% for code, libelle in vagues %}
+                <option value="{{ code }}" {% if filtre_vague == code %}selected{% endif %}>{{ libelle }}</option>
                 {% endfor %}
             </select>
         </div>
@@ -54,7 +54,7 @@
     <table class="data-table">
         <thead>
             <tr>
-                <th>Institution</th><th>Cycle</th><th>Fonction du répondant</th><th>Qualité données</th>
+                <th>Institution</th><th>Vague</th><th>Fonction du répondant</th><th>Qualité données</th>
                 <th>Outils de collecte</th><th>Tableaux de bord</th><th>Appui technique</th>
                 <th>Coordination</th><th>Note globale</th><th>Répond aux besoins</th><th></th>
             </tr>
@@ -63,7 +63,7 @@
             {% for s in satisfactions %}
             <tr>
                 <td><span class="badge badge-institution" data-institution="{{ s.institution.type }}">{{ s.institution }}</span></td>
-                <td>{{ s.cycle }}</td>
+                <td>{{ s.get_vague_display }}</td>
                 <td>{{ s.fonction_repondant|default:"-" }}</td>
                 <td>{{ s.note_qualite_donnees }}/5</td>
                 <td>{{ s.note_outils_collecte }}/5</td>

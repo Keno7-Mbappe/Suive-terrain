@@ -7,17 +7,14 @@ from openpyxl import load_workbook
 
 from apps.beneficiaires.models import Beneficiaire
 from apps.comptes.models import Profile
-from apps.referentiels.models import CycleEnquete, Institution
+from apps.referentiels.models import Institution
 from apps.satisfactions.models import Satisfaction
 
 
-class RapportCycleExcelTests(TestCase):
+class RapportVagueExcelTests(TestCase):
     def setUp(self):
         self.eftp = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
         self.inap = Institution.objects.create(libelle="INAP", type="inap", region="djibouti")
-        self.cycle = CycleEnquete.objects.create(
-            libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30)
-        )
         self.beneficiaire_eftp = Beneficiaire.objects.create(
             nom="Ali", prenom="Amina", sexe="F", date_naissance=date(1999, 3, 1),
             region="djibouti", institution=self.eftp,
@@ -27,7 +24,7 @@ class RapportCycleExcelTests(TestCase):
             region="djibouti", institution=self.inap,
         )
         Satisfaction.objects.create(
-            beneficiaire=self.beneficiaire_eftp, cycle=self.cycle,
+            beneficiaire=self.beneficiaire_eftp, vague="m3",
             note_formation=4, note_formateurs=5, note_contenus=4, note_equipements=3, note_accueil=4,
             amelioration_employabilite="tout_a_fait", recommande=True,
         )
@@ -39,12 +36,12 @@ class RapportCycleExcelTests(TestCase):
         saisie = User.objects.create_user(username="saisie", password="motdepasse123")
         Profile.objects.filter(user=saisie).update(role="saisie", institution=self.eftp)
         self.client.force_login(saisie)
-        response = self.client.get(reverse("reporting:cycle_excel", args=[self.cycle.pk]))
+        response = self.client.get(reverse("reporting:vague_excel", args=["m3"]))
         self.assertEqual(response.status_code, 403)
 
     def test_validateur_scope_a_son_institution_dans_le_classeur(self):
         self.client.force_login(self.validateur_eftp)
-        response = self.client.get(reverse("reporting:cycle_excel", args=[self.cycle.pk]))
+        response = self.client.get(reverse("reporting:vague_excel", args=["m3"]))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response["Content-Type"],

@@ -30,9 +30,9 @@ from django.utils.dateparse import parse_date
 
 from apps.beneficiaires.models import Beneficiaire
 from apps.insertions.models import Insertion
-from apps.referentiels.models import CycleEnquete, Institution
+from apps.referentiels.models import Institution
 from apps.satisfactions.models import Satisfaction, SatisfactionInstitution
-from apps.suivis.models import SECTEURS, Suivi
+from apps.suivis.models import SECTEURS, VAGUES, Suivi
 
 from .kobo_beneficiaires import ligne_beneficiaire
 from .models import TYPES_FORMULAIRE, KoboSoumission
@@ -40,20 +40,7 @@ from .schemas import TYPE_INSTITUTION_PAR_CODE
 
 logger = logging.getLogger(__name__)
 
-# Les cycles sont encodés en dur dans les formulaires (cycle_1/cycle_2/cycle_3)
-# plutôt que via un identifiant de base de données : on les résout ici par
-# rang chronologique plutôt que par un code stable stocké en base, pour ne pas
-# ajouter un champ dédié à CycleEnquete pour une liste de 3 valeurs connues à
-# l'avance et qui ne change pas.
-CODES_CYCLES = ["cycle_1", "cycle_2", "cycle_3"]
-
-
-def _resoudre_cycle(code_cycle):
-    cycles = list(CycleEnquete.objects.order_by("date_debut"))
-    try:
-        return cycles[CODES_CYCLES.index(code_cycle)]
-    except (ValueError, IndexError):
-        return None
+CODES_VAGUES = [code for code, _ in VAGUES]
 
 
 def _vers_bool_oui_non(valeur):
@@ -123,7 +110,6 @@ KOBO_FIELDS_SUIVI = {
 # (groupe "bascule", uniquement rempli si faire_satisfaction == "oui").
 KOBO_FIELDS_SATISFACTION = {
     "faire_satisfaction": "bascule/faire_satisfaction",
-    "id_cycle": "bascule/cycle",
     "note_formation": "bascule/note_formation",
     "note_formateurs": "bascule/note_formateurs",
     "note_contenus": "bascule/note_contenus",
@@ -139,7 +125,7 @@ KOBO_FIELDS_SATISFACTION = {
 KOBO_FIELDS_SATISFACTION_INSTITUTION = {
     "id_institution": "identification/institution",
     "fonction_repondant": "identification/fonction",
-    "id_cycle": "identification/cycle",
+    "id_vague": "identification/vague",
     "date_reponse": "identification/date_reponse",
     "note_qualite_donnees": "notes/note_qualite_donnees",
     "note_outils_collecte": "notes/note_outils_collecte",
@@ -462,8 +448,10 @@ def _integrer_suivi(soumission):
 
     # Le module satisfaction est optionnel et fait partie de la même soumission
     # (bascule/faire_satisfaction) : pas de deuxième formulaire Kobo à synchroniser.
+    # Pas de question "cycle"/"vague" séparée pour la satisfaction : elle reprend
+    # la vague déjà répondue dans le module suivi de la même soumission.
     if _vers_bool_oui_non(donnees.get(KOBO_FIELDS_SATISFACTION["faire_satisfaction"])):
-        _integrer_satisfaction(beneficiaire, donnees, soumission)
+        _integrer_satisfaction(beneficiaire, vague, donnees, soumission)
 
     # La situation professionnelle ("module_suivi/situation") renseigne aussi
     # l'insertion du bénéficiaire - pas de question séparée dans le formulaire,
@@ -473,16 +461,11 @@ def _integrer_suivi(soumission):
         _integrer_insertion(beneficiaire, donnees, soumission)
 
 
-def _integrer_satisfaction(beneficiaire, donnees, soumission):
+def _integrer_satisfaction(beneficiaire, vague, donnees, soumission):
     champs = KOBO_FIELDS_SATISFACTION
-    code_cycle = donnees.get(champs["id_cycle"])
-    cycle = _resoudre_cycle(code_cycle)
-    if cycle is None:
-        raise ValueError(f"Cycle d'enquête introuvable : {code_cycle}")
-
     Satisfaction.objects.update_or_create(
         beneficiaire=beneficiaire,
-        cycle=cycle,
+        vague=vague,
         defaults={
             "note_formation": donnees.get(champs["note_formation"]),
             "note_formateurs": donnees.get(champs["note_formateurs"]),
@@ -614,14 +597,13 @@ def _integrer_satisfaction_institution(soumission):
     institution = _resoudre_institution(donnees.get(champs["id_institution"]))
     if institution is None:
         raise ValueError(f"Institution introuvable : {donnees.get(champs['id_institution'])}")
-    code_cycle = donnees.get(champs["id_cycle"])
-    cycle = _resoudre_cycle(code_cycle)
-    if cycle is None:
-        raise ValueError(f"Cycle d'enquête introuvable : {code_cycle}")
+    vague = donnees.get(champs["id_vague"])
+    if vague not in CODES_VAGUES:
+        raise ValueError(f"Vague de suivi introuvable ou non reconnue (M+3, M+6 ou M+12) : {vague}")
 
     SatisfactionInstitution.objects.update_or_create(
         institution=institution,
-        cycle=cycle,
+        vague=vague,
         defaults={
             "fonction_repondant": donnees.get(champs["fonction_repondant"], "") or "",
             "date_reponse": parse_date(donnees.get(champs["date_reponse"]) or "") or None,
@@ -722,20 +704,15 @@ def controler_soumission(soumission):
             ))
         if donnees.get("issue_contact") == "joint" and not donnees.get("module_suivi/situation"):
             alertes.append(("attention", "Contact joint mais aucune situation actuelle n'est renseignée."))
-        if soumission.type_formulaire == "suivi" and (
-            _vers_bool_oui_non(donnees.get("bascule/faire_satisfaction"))
-            and _resoudre_cycle(donnees.get("bascule/cycle")) is None
-        ):
-            alertes.append(("erreur", "Module satisfaction réalisé mais le cycle d'enquête est absent ou inconnu."))
     else:
         institution = _resoudre_institution(donnees.get("identification/institution"))
         if institution is None:
             alertes.append(("erreur", "Institution introuvable dans la base."))
-        cycle = _resoudre_cycle(donnees.get("identification/cycle"))
-        if cycle is None:
-            alertes.append(("erreur", "Cycle d'enquête absent ou inconnu."))
-        elif institution and SatisfactionInstitution.objects.filter(institution=institution, cycle=cycle).exists():
-            alertes.append(("info", "Cette institution a déjà répondu pour ce cycle : la validation remplacera sa réponse."))
+        vague = donnees.get("identification/vague")
+        if vague not in CODES_VAGUES:
+            alertes.append(("erreur", "Vague de suivi absente ou inconnue."))
+        elif institution and SatisfactionInstitution.objects.filter(institution=institution, vague=vague).exists():
+            alertes.append(("info", "Cette institution a déjà répondu pour cette vague : la validation remplacera sa réponse."))
 
     if soumission.est_corrigee:
         alertes.append(("info", "Cette soumission a été corrigée : c'est la version corrigée qui sera intégrée."))

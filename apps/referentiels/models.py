@@ -33,17 +33,3 @@ class Institution(models.Model):
 
     def __str__(self):
         return self.libelle
-
-
-class CycleEnquete(models.Model):
-    libelle = models.CharField("Libellé", max_length=100)
-    date_debut = models.DateField("Date de début")
-    date_fin = models.DateField("Date de fin")
-
-    class Meta:
-        ordering = ["date_debut"]
-        verbose_name = "Cycle d'enquête"
-        verbose_name_plural = "Cycles d'enquête"
-
-    def __str__(self):
-        return self.libelle

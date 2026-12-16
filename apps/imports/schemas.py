@@ -32,11 +32,6 @@ from apps.suivis.models import (
 
 Champ = namedtuple("Champ", "cle libelle type choix obligatoire", defaults=(None, False))
 
-CYCLES = [
-    ("cycle_1", "Cycle 1 – novembre 2026"),
-    ("cycle_2", "Cycle 2 – mai 2027"),
-    ("cycle_3", "Cycle 3 – novembre 2027"),
-]
 ECHELLE_5 = [
     ("1", "1 – Pas du tout satisfait"),
     ("2", "2 – Peu satisfait"),
@@ -77,7 +72,6 @@ SECTIONS = {
         ]),
         ("Module 2 – Satisfaction", [
             Champ("bascule/faire_satisfaction", "Module satisfaction réalisé ?", "choix", OUI_NON),
-            Champ("bascule/cycle", "Cycle d'enquête", "choix", CYCLES),
             Champ("bascule/note_formation", "La formation dans son ensemble", "choix", ECHELLE_5),
             Champ("bascule/note_formateurs", "Les formateurs", "choix", ECHELLE_5),
             Champ("bascule/note_contenus", "Les contenus pédagogiques", "choix", ECHELLE_5),
@@ -98,7 +92,7 @@ SECTIONS = {
         ("Identification du répondant", [
             Champ("identification/institution", "Institution", "choix", INSTITUTIONS, True),
             Champ("identification/fonction", "Fonction du répondant", "texte"),
-            Champ("identification/cycle", "Cycle d'enquête", "choix", CYCLES, True),
+            Champ("identification/vague", "Vague de suivi", "choix", VAGUES, True),
             Champ("identification/date_reponse", "Date de la réponse", "date"),
         ]),
         ("Appréciation du dispositif de suivi (notes de 1 à 5)", [

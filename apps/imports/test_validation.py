@@ -20,7 +20,7 @@ from apps.beneficiaires.models import Beneficiaire
 from apps.comptes.models import Profile
 from apps.formations.models import Formation
 from apps.insertions.models import Insertion
-from apps.referentiels.models import CycleEnquete, Institution
+from apps.referentiels.models import Institution
 from apps.satisfactions.models import SatisfactionInstitution
 from apps.suivis.models import Suivi
 
@@ -220,10 +220,9 @@ class FluxDeValidationTests(TestCase):
         self.assertEqual(response.context["form"].initial["module_suivi__vague"], "m6")
 
     def test_satisfaction_institution_reconnait_le_code_de_l_institution_kobo(self):
-        CycleEnquete.objects.create(libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30))
         soumission = self._soumission(
             {
-                "identification/institution": "DGFP", "identification/cycle": "cycle_1",
+                "identification/institution": "DGFP", "identification/vague": "m3",
                 "identification/fonction": "Directeur",
                 "notes/note_qualite_donnees": "4", "notes/note_outils_collecte": "4",
                 "notes/note_tableaux_bord": "5", "notes/note_appui_technique": "3",
@@ -326,7 +325,6 @@ class FluxDeValidationTests(TestCase):
         # sans trace de sa source.
         from apps.satisfactions.models import Satisfaction
 
-        CycleEnquete.objects.create(libelle="Cycle 1", date_debut=date(2026, 11, 1), date_fin=date(2026, 11, 30))
         soumission = self._soumission(donnees={
             "selection/id_beneficiaire": self.beneficiaire.pk,
             "selection/date_contact": "2026-12-01",
@@ -334,7 +332,6 @@ class FluxDeValidationTests(TestCase):
             "module_suivi/vague": "m3",
             "module_suivi/situation": "emploi",
             "bascule/faire_satisfaction": "oui",
-            "bascule/cycle": "cycle_1",
             "bascule/note_formation": 4, "bascule/note_formateurs": 5, "bascule/note_contenus": 4,
             "bascule/note_equipements": 4, "bascule/note_conditions": 5,
             "bascule/employabilite": "tout_a_fait", "bascule/recommande": "oui",

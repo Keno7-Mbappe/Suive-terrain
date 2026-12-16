@@ -6,7 +6,9 @@ from apps.certifications.models import Certification
 from apps.formations.models import Formation
 from apps.insertions.models import Insertion
 from apps.satisfactions.models import Satisfaction, SatisfactionInstitution
-from apps.suivis.models import Suivi
+from apps.suivis.models import VAGUES, Suivi
+
+LIBELLES_VAGUES = dict(VAGUES)
 
 
 def _entete(feuille, colonnes):
@@ -19,9 +21,10 @@ def _taux(numerateur, denominateur):
     return round(numerateur / denominateur * 100, 1) if denominateur else 0
 
 
-def generer_rapport_cycle(cycle, institution_id=None):
-    """Construit un classeur Excel de synthèse pour un cycle d'enquête donné,
-    optionnellement restreint à une institution (scoping "saisie"/"validateur")."""
+def generer_rapport_vague(vague, institution_id=None):
+    """Construit un classeur Excel de synthèse pour une vague de suivi donnée
+    (M+3/M+6/M+12), optionnellement restreint à une institution (scoping
+    "saisie"/"validateur")."""
     beneficiaires = Beneficiaire.objects.all()
     if institution_id:
         beneficiaires = beneficiaires.filter(institution_id=institution_id)
@@ -40,8 +43,8 @@ def generer_rapport_cycle(cycle, institution_id=None):
         .values("beneficiaire").distinct().count()
     )
     nb_suivis = Suivi.objects.filter(beneficiaire__in=beneficiaires).values("beneficiaire").distinct().count()
-    satisfactions = Satisfaction.objects.filter(beneficiaire__in=beneficiaires, cycle=cycle)
-    satisfactions_institution = SatisfactionInstitution.objects.filter(cycle=cycle)
+    satisfactions = Satisfaction.objects.filter(beneficiaire__in=beneficiaires, vague=vague)
+    satisfactions_institution = SatisfactionInstitution.objects.filter(vague=vague)
     if institution_id:
         satisfactions_institution = satisfactions_institution.filter(institution_id=institution_id)
     doublons = Beneficiaire.groupes_doublons(beneficiaires)
@@ -52,8 +55,7 @@ def generer_rapport_cycle(cycle, institution_id=None):
     synthese.title = "Synthèse"
     _entete(synthese, ["Indicateur", "Valeur"])
     for ligne in [
-        ("Cycle", cycle.libelle),
-        ("Période", f"{cycle.date_debut} au {cycle.date_fin}"),
+        ("Vague", LIBELLES_VAGUES.get(vague, vague)),
         ("Bénéficiaires", total),
         ("Formés", formes),
         ("Taux d'achèvement (%)", _taux(formes, total)),
@@ -63,7 +65,7 @@ def generer_rapport_cycle(cycle, institution_id=None):
         ("Taux d'insertion (%)", _taux(inseres, total)),
         ("Bénéficiaires suivis", nb_suivis),
         ("Taux de suivi (%)", _taux(nb_suivis, total)),
-        ("Répondants satisfaction (ce cycle)", satisfactions.count()),
+        ("Répondants satisfaction (cette vague)", satisfactions.count()),
         ("Taux de réponse (%)", _taux(satisfactions.count(), total)),
         ("Doublons potentiels détectés", doublons.count()),
     ]:
