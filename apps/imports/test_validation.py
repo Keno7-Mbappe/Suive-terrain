@@ -444,6 +444,91 @@ class PublierBeneficiairesKoboTests(TestCase):
             requests.patch.assert_not_called()
 
 
+class AppliquerModificationsQuestionnaireVague1Tests(TestCase):
+    """Commande de redéploiement du formulaire vague1 (retrait de 'etudes' +
+    ajout du module satisfaction, demande de modification du 17/12/2026)."""
+
+    def _asset(self):
+        return {
+            "uid": "aTEST",
+            "content": {
+                "survey": [
+                    {"name": "issue_contact", "type": "select_one", "label": ["Issue du contact"]},
+                    {"name": "module_suivi", "type": "begin_group", "label": ["Situation de la personne"]},
+                    {"name": "consentement", "type": "select_one", "label": ["Consentement"]},
+                    {"name": "situation", "type": "select_one", "label": ["Quelle est votre situation aujourd'hui ?"]},
+                    {"name": "module_suivi", "type": "end_group"},
+                    {"name": "observations", "type": "text", "label": ["Observations de l'enquêteur"]},
+                ],
+                "choices": [
+                    {"list_name": "situation", "name": "emploi", "label": ["En emploi salarié"]},
+                    {"list_name": "situation", "name": "etudes", "label": ["En études ou en nouvelle formation"]},
+                    {"list_name": "situation", "name": "inactif", "label": ["Sans emploi et ne cherche pas d'emploi"]},
+                ],
+            },
+        }
+
+    def test_apercu_sans_appliquer_ne_modifie_rien(self):
+        with override_settings(KOBO_API_TOKEN="jeton", KOBO_ASSET_UID_VAGUE1="aTEST"), mock.patch(
+            "apps.imports.management.commands.appliquer_modifications_questionnaire_vague1.requests"
+        ) as requests_mock:
+            requests_mock.get.return_value.json.return_value = self._asset()
+            call_command("appliquer_modifications_questionnaire_vague1", stdout=StringIO())
+            requests_mock.patch.assert_not_called()
+
+    def test_appliquer_retire_etudes_ajoute_le_module_satisfaction_et_redeploie(self):
+        with tempfile.TemporaryDirectory() as tmp, override_settings(
+            BASE_DIR=Path(tmp), KOBO_API_TOKEN="jeton", KOBO_ASSET_UID_VAGUE1="aTEST"
+        ), mock.patch(
+            "apps.imports.management.commands.appliquer_modifications_questionnaire_vague1.requests"
+        ) as requests_mock:
+            requests_mock.get.return_value.json.return_value = self._asset()
+            requests_mock.patch.return_value.ok = True
+            requests_mock.patch.return_value.json.return_value = {"version_id": "v2"}
+
+            call_command("appliquer_modifications_questionnaire_vague1", "--appliquer", stdout=StringIO())
+
+            envoye = requests_mock.patch.call_args_list[0].kwargs["json"]["content"]
+            situation = [c for c in envoye["choices"] if c["list_name"] == "situation"]
+            self.assertEqual({c["name"] for c in situation}, {"emploi", "inactif"})
+
+            echelle = [c for c in envoye["choices"] if c["list_name"] == "echelle_satisfaction"]
+            self.assertEqual([c["name"] for c in echelle], ["1", "2", "3", "4", "5"])
+            self.assertEqual(echelle[0]["label"], ["1 : Pas du tout satisfait(e)"])
+
+            noms_survey = [row["name"] for row in envoye["survey"]]
+            self.assertEqual(
+                noms_survey[noms_survey.index("module_suivi") + 1:noms_survey.index("observations")],
+                ["consentement", "situation", "module_suivi", "bascule", "satisf_globale",
+                 "satisf_contenu_qualite", "satisf_formateurs", "bascule"],
+            )
+            bascule_debut = next(row for row in envoye["survey"] if row["name"] == "bascule" and row["type"] == "begin_group")
+            self.assertEqual(
+                bascule_debut["relevant"],
+                "selected(${issue_contact}, 'joint') and selected(${consentement}, 'oui')",
+            )
+            questions = [row for row in envoye["survey"] if row["name"].startswith("satisf_")]
+            self.assertTrue(all(q["select_from_list_name"] == "echelle_satisfaction" for q in questions))
+            self.assertTrue(all(q["required"] is True for q in questions))
+
+            redeploiement = requests_mock.patch.call_args_list[1]
+            self.assertTrue(redeploiement.args[0].endswith("/aTEST/deployment/"))
+            self.assertEqual(redeploiement.kwargs["json"]["version_id"], "v2")
+            self.assertEqual(len(list((Path(tmp) / "kobo_forms" / "sauvegardes").glob("aTEST_*.json"))), 1)
+
+    def test_deja_applique_ne_fait_rien_de_plus(self):
+        asset = self._asset()
+        asset["content"]["choices"].append(
+            {"list_name": "echelle_satisfaction", "name": "1", "label": ["1 : Pas du tout satisfait(e)"]}
+        )
+        with override_settings(KOBO_API_TOKEN="jeton", KOBO_ASSET_UID_VAGUE1="aTEST"), mock.patch(
+            "apps.imports.management.commands.appliquer_modifications_questionnaire_vague1.requests"
+        ) as requests_mock:
+            requests_mock.get.return_value.json.return_value = asset
+            call_command("appliquer_modifications_questionnaire_vague1", "--appliquer", stdout=StringIO())
+            requests_mock.patch.assert_not_called()
+
+
 class ImporterAssignationVague1Tests(TestCase):
     def setUp(self):
         self.institution = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")

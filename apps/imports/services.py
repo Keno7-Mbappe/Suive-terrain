@@ -31,7 +31,7 @@ from django.utils.dateparse import parse_date
 from apps.beneficiaires.models import Beneficiaire
 from apps.insertions.models import Insertion
 from apps.referentiels.models import Institution
-from apps.satisfactions.models import Satisfaction, SatisfactionInstitution
+from apps.satisfactions.models import Satisfaction, SatisfactionInstitution, SatisfactionVague1
 from apps.suivis.models import SECTEURS, VAGUES, Suivi
 
 from .kobo_beneficiaires import ligne_beneficiaire
@@ -137,11 +137,11 @@ KOBO_FIELDS_SATISFACTION_INSTITUTION = {
     "recommandations": "recommandations",
 }
 
-# Questionnaire vague 1 (décembre 2026) : pas de module satisfaction. "stage_paye"
-# sert uniquement à guider l'enquêteur pendant l'appel - il n'est pas repris dans
-# Suivi, qui n'a pas de colonne correspondante (cf. donnees_brutes pour le
-# retrouver si besoin). "camp" remplace "pays_origine" (question du formulaire
-# "suivi") : un réfugié à Djibouti est rattaché à un camp, pas à un pays - cf.
+# Questionnaire vague 1 (décembre 2026). "stage_paye" sert uniquement à guider
+# l'enquêteur pendant l'appel - il n'est pas repris dans Suivi, qui n'a pas de
+# colonne correspondante (cf. donnees_brutes pour le retrouver si besoin).
+# "camp" remplace "pays_origine" (question du formulaire "suivi") : un réfugié
+# à Djibouti est rattaché à un camp, pas à un pays - cf.
 # Beneficiaire.camp_refugie et _mettre_a_jour_profil_beneficiaire.
 KOBO_FIELDS_VAGUE1 = {
     "id_beneficiaire": "selection/id_beneficiaire",
@@ -165,6 +165,17 @@ KOBO_FIELDS_VAGUE1 = {
     "camp": "module_suivi/camp",
     "handicap": "module_suivi/handicap",
     "type_handicap": "module_suivi/type_handicap",
+}
+
+# Module satisfaction du questionnaire vague 1 (demande de modification du
+# questionnaire, décembre 2026) : 3 questions seulement, posées à tous les
+# bénéficiaires joints ayant consenti à répondre, quelle que soit leur situation
+# actuelle - contrairement au formulaire "suivi", pas de question d'opt-in
+# séparée (bascule/faire_satisfaction) : cf. _integrer_vague1.
+KOBO_FIELDS_SATISFACTION_VAGUE1 = {
+    "satisf_globale": "bascule/satisf_globale",
+    "satisf_contenu_qualite": "bascule/satisf_contenu_qualite",
+    "satisf_formateurs": "bascule/satisf_formateurs",
 }
 
 VAGUE_KOBO_VERS_MODELE = {"M+3": "m3", "M+6": "m6", "M+12": "m12"}
@@ -258,6 +269,11 @@ def _construire_xml_vague1(asset_uid, version_id, identifiant_enqueteur, benefic
         _xml_element("handicap", reponses.get("handicap")),
         _xml_element("type_handicap", reponses.get("type_handicap")),
     ])
+    bascule = "".join([
+        _xml_element("satisf_globale", reponses.get("satisf_globale")),
+        _xml_element("satisf_contenu_qualite", reponses.get("satisf_contenu_qualite")),
+        _xml_element("satisf_formateurs", reponses.get("satisf_formateurs")),
+    ])
     return (
         "<?xml version='1.0' encoding='UTF-8' ?>"
         f'<data id="{escape(asset_uid)}" version="{escape(version_id)}">'
@@ -269,6 +285,7 @@ def _construire_xml_vague1(asset_uid, version_id, identifiant_enqueteur, benefic
         + f"<selection>{selection}</selection>"
         + _xml_element("issue_contact", reponses.get("issue_contact"))
         + f"<module_suivi>{module_suivi}</module_suivi>"
+        + f"<bascule>{bascule}</bascule>"
         + _xml_element("observations", reponses.get("observations"))
         + f"<meta><instanceID>uuid:{uuid.uuid4()}</instanceID></meta>"
         + "</data>"
@@ -577,6 +594,31 @@ def _integrer_vague1(soumission):
     elif situation == "stage_formation" and not beneficiaire.est_stagiaire:
         beneficiaire.est_stagiaire = True
         beneficiaire.save(update_fields=["est_stagiaire"])
+
+    # Module satisfaction : posé à tous les bénéficiaires joints ayant consenti à
+    # répondre, quelle que soit leur situation actuelle (contrairement au reste du
+    # module suivi, pas de dépendance à `situation`) - pas de question d'opt-in
+    # séparée, contrairement à bascule/faire_satisfaction du formulaire "suivi".
+    if donnees.get(champs["consentement"]) == "oui":
+        _integrer_satisfaction_vague1(beneficiaire, vague, donnees, soumission)
+
+
+def _valeur_note(valeur):
+    return int(valeur) if valeur not in (None, "") else None
+
+
+def _integrer_satisfaction_vague1(beneficiaire, vague, donnees, soumission):
+    champs = KOBO_FIELDS_SATISFACTION_VAGUE1
+    SatisfactionVague1.objects.update_or_create(
+        beneficiaire=beneficiaire,
+        vague=vague,
+        defaults={
+            "satisf_globale": _valeur_note(donnees.get(champs["satisf_globale"])),
+            "satisf_contenu_qualite": _valeur_note(donnees.get(champs["satisf_contenu_qualite"])),
+            "satisf_formateurs": _valeur_note(donnees.get(champs["satisf_formateurs"])),
+            "soumission_kobo": soumission,
+        },
+    )
 
 
 def _integrer_insertion_vague1(beneficiaire, situation, soumission):

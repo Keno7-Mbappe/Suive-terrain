@@ -12,7 +12,7 @@ from collections import namedtuple
 from datetime import date
 
 from apps.beneficiaires.models import CAMPS_REFUGIES, TYPES_HANDICAP
-from apps.satisfactions.models import AMELIORATIONS_EMPLOYABILITE, UTILITE_DISPOSITIF
+from apps.satisfactions.models import AMELIORATIONS_EMPLOYABILITE, NOTES_SATISFACTION_VAGUE1, UTILITE_DISPOSITIF
 from apps.suivis.models import (
     CANAUX_CONTACT,
     DELAIS_EMPLOI_VAGUE1,
@@ -133,6 +133,14 @@ SECTIONS = {
                   UTILITES_FORMATION_VAGUE1),
             Champ("module_suivi/recommande", "Recommanderait la formation", "choix", OUI_NON),
             Champ("module_suivi/accord_rappel", "Accord pour être recontacté", "choix", OUI_NON),
+        ]),
+        ("Module satisfaction", [
+            Champ("bascule/satisf_globale", "Satisfaction globale de la formation reçue", "choix",
+                  NOTES_SATISFACTION_VAGUE1),
+            Champ("bascule/satisf_contenu_qualite", "Satisfaction du contenu et de la qualité", "choix",
+                  NOTES_SATISFACTION_VAGUE1),
+            Champ("bascule/satisf_formateurs", "Satisfaction de la qualité des formateurs", "choix",
+                  NOTES_SATISFACTION_VAGUE1),
         ]),
         ("Profil", [
             Champ("module_suivi/refugie", "Réfugié(e)", "choix", OUI_NON),

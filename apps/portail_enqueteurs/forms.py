@@ -3,6 +3,7 @@ from django.db.models import Value
 from django.db.models.functions import Concat
 
 from apps.beneficiaires.models import CAMPS_REFUGIES, TYPES_HANDICAP, Beneficiaire
+from apps.satisfactions.models import NOTES_SATISFACTION_VAGUE1
 from apps.suivis.models import (
     CANAUX_CONTACT,
     DELAIS_EMPLOI_VAGUE1,
@@ -18,6 +19,12 @@ from apps.suivis.models import (
 SITUATIONS_EMPLOI = ("emploi", "auto_emploi")
 SITUATIONS_STAGE = ("stage", "stage_formation")
 SITUATIONS_SANS_EMPLOI = ("recherche", "etudes", "inactif")
+
+# Choix proposés par le formulaire vague1 : sans "etudes" ("En études ou en
+# nouvelle formation"), retiré de la liste des réponses à la demande du
+# 17/12/2026 - le code reste dans SITUATIONS_ACTUELLES pour ne pas casser
+# l'affichage des réponses déjà enregistrées avec ce code.
+SITUATIONS_VAGUE1 = [choix for choix in SITUATIONS_ACTUELLES if choix[0] != "etudes"]
 
 
 class FicheSuiviVague1Form(forms.Form):
@@ -53,55 +60,79 @@ class FicheSuiviVague1Form(forms.Form):
         required=False, widget=forms.RadioSelect,
     )
     situation = forms.ChoiceField(
-        choices=SITUATIONS_ACTUELLES, label="Situation aujourd'hui", required=False, widget=forms.RadioSelect,
+        choices=SITUATIONS_VAGUE1, label="Quelle est votre situation aujourd'hui ?",
+        required=False, widget=forms.RadioSelect,
     )
     secteur = forms.ChoiceField(
-        choices=SECTEURS, label="Secteur d'activité", required=False, widget=forms.RadioSelect,
+        choices=SECTEURS, label="Dans quel secteur travaillez-vous ?", required=False, widget=forms.RadioSelect,
     )
     entreprise = forms.CharField(
-        label="Entreprise, structure d'accueil ou activité", required=False,
+        label="Dans quelle entreprise travaillez-vous ou faites-vous votre stage ?", required=False,
     )
     lien_formation = forms.ChoiceField(
-        choices=LIENS_FORMATION, label="Lien avec la formation suivie", required=False,
-        widget=forms.RadioSelect,
+        choices=LIENS_FORMATION, label="Votre activité est-elle en lien avec la formation que vous avez suivie ?",
+        required=False, widget=forms.RadioSelect,
     )
     delai_emploi = forms.ChoiceField(
-        choices=DELAIS_EMPLOI_VAGUE1, label="Délai avant l'emploi", required=False, widget=forms.RadioSelect,
+        choices=DELAIS_EMPLOI_VAGUE1, label="Combien de temps après la fin de votre formation avez-vous trouvé ce travail ?",
+        required=False, widget=forms.RadioSelect,
     )
     stage_paye = forms.ChoiceField(
-        choices=OUI_NON, label="Le stage est-il rémunéré ?", required=False, widget=forms.RadioSelect,
+        choices=OUI_NON, label="Votre stage est-il rémunéré ?", required=False, widget=forms.RadioSelect,
     )
     proposition_embauche = forms.ChoiceField(
-        choices=PROPOSITIONS_EMBAUCHE_VAGUE1, label="Proposition d'embauche à la fin du stage",
+        choices=PROPOSITIONS_EMBAUCHE_VAGUE1,
+        label="La structure d'accueil vous a-t-elle proposé un emploi à la fin du stage ?",
         required=False, widget=forms.RadioSelect,
     )
     deja_emploi = forms.ChoiceField(
-        choices=OUI_NON, label="A déjà occupé un emploi depuis la formation ?",
+        choices=OUI_NON,
+        label="Depuis la fin de votre formation, avez-vous déjà occupé un emploi, même de courte durée ?",
         required=False, widget=forms.RadioSelect,
     )
 
     utilite_formation = forms.ChoiceField(
-        choices=UTILITES_FORMATION_VAGUE1, label="La formation a-t-elle aidé à trouver/exercer un emploi ?",
+        choices=UTILITES_FORMATION_VAGUE1, label="La formation vous a-t-elle aidé à trouver ou à exercer un emploi ?",
         required=False, widget=forms.RadioSelect,
     )
     recommande = forms.ChoiceField(
-        choices=OUI_NON, label="Recommanderait la formation à un proche ?",
+        choices=OUI_NON, label="Recommanderiez-vous cette formation à un proche ?",
         required=False, widget=forms.RadioSelect,
     )
     accord_rappel = forms.ChoiceField(
-        choices=OUI_NON, label="Accepte d'être recontacté(e) aux prochaines vagues ?",
+        choices=OUI_NON, label="Acceptez-vous d'être recontacté pour les prochaines vagues de l'enquête ?",
         required=False, widget=forms.RadioSelect,
     )
 
-    refugie = forms.ChoiceField(choices=OUI_NON, label="Réfugié(e) ?", required=False, widget=forms.RadioSelect)
+    # Module satisfaction : posé à tous les bénéficiaires joints ayant consenti à
+    # répondre, quelle que soit leur situation actuelle (pas de dépendance à
+    # "situation", contrairement à secteur/entreprise/lien_formation...).
+    satisf_globale = forms.ChoiceField(
+        choices=NOTES_SATISFACTION_VAGUE1, label="Globalement, êtes-vous satisfait(e) de la formation reçue ?",
+        required=False, widget=forms.RadioSelect,
+    )
+    satisf_contenu_qualite = forms.ChoiceField(
+        choices=NOTES_SATISFACTION_VAGUE1,
+        label="Êtes-vous satisfait(e) du contenu et de la qualité de la formation reçue ?",
+        required=False, widget=forms.RadioSelect,
+    )
+    satisf_formateurs = forms.ChoiceField(
+        choices=NOTES_SATISFACTION_VAGUE1,
+        label="Êtes-vous satisfait(e) de la qualité des formateurs et de leur manière de dispenser la formation ?",
+        required=False, widget=forms.RadioSelect,
+    )
+
+    refugie = forms.ChoiceField(
+        choices=OUI_NON, label="Êtes-vous bien réfugié(e) ?", required=False, widget=forms.RadioSelect,
+    )
     camp = forms.ChoiceField(
-        choices=CAMPS_REFUGIES, label="Camp de résidence", required=False, widget=forms.RadioSelect,
+        choices=CAMPS_REFUGIES, label="Dans quel camp vivez-vous ?", required=False, widget=forms.RadioSelect,
     )
     handicap = forms.ChoiceField(
-        choices=OUI_NON, label="Situation de handicap ?", required=False, widget=forms.RadioSelect,
+        choices=OUI_NON, label="Êtes-vous bien en situation de handicap ?", required=False, widget=forms.RadioSelect,
     )
     type_handicap = forms.ChoiceField(
-        choices=TYPES_HANDICAP, label="Type de handicap", required=False, widget=forms.RadioSelect,
+        choices=TYPES_HANDICAP, label="De quel type de handicap s'agit-il ?", required=False, widget=forms.RadioSelect,
     )
 
     observations = forms.CharField(
@@ -137,7 +168,10 @@ class FicheSuiviVague1Form(forms.Form):
             # (data-depend="...;consentement:oui") qui les masque côté enquêteur.
             return cleaned
 
-        for champ in ("situation", "utilite_formation", "recommande", "accord_rappel"):
+        for champ in (
+            "situation", "utilite_formation", "recommande", "accord_rappel",
+            "satisf_globale", "satisf_contenu_qualite", "satisf_formateurs",
+        ):
             self._obligatoire(cleaned, champ, "Obligatoire quand le contact a été joint.")
 
         situation = cleaned.get("situation")

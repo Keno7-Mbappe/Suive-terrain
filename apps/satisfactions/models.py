@@ -18,6 +18,17 @@ UTILITE_DISPOSITIF = [
     ("pas_du_tout", "Pas du tout"),
 ]
 
+# Modalités du module satisfaction du questionnaire vague 1 (décembre 2026) -
+# formulation reprise telle quelle de la demande de modification du questionnaire,
+# distincte de NOTES (échelle brute 1-5 de l'ancien formulaire "suivi").
+NOTES_SATISFACTION_VAGUE1 = [
+    (1, "1 : Pas du tout satisfait(e)"),
+    (2, "2 : Peu satisfait(e)"),
+    (3, "3 : Moyennement satisfait(e)"),
+    (4, "4 : Satisfait(e)"),
+    (5, "5 : Très satisfait(e)"),
+]
+
 
 class Satisfaction(models.Model):
     beneficiaire = models.ForeignKey(
@@ -55,6 +66,48 @@ class Satisfaction(models.Model):
     def note_globale(self):
         notes = [self.note_formation, self.note_formateurs, self.note_contenus, self.note_equipements, self.note_accueil]
         return round(sum(notes) / len(notes), 2)
+
+
+class SatisfactionVague1(models.Model):
+    """Module satisfaction du questionnaire vague 1 (décembre 2026) : seulement 3
+    questions (note globale, contenu/qualité, formateurs), posées à tous les
+    bénéficiaires joints ayant consenti à répondre, quelle que soit leur situation
+    actuelle. Modèle distinct de `Satisfaction` (5 notes, propre à l'ancien
+    formulaire "suivi") plutôt que de lui ajouter des champs qu'il ne renseigne
+    pas."""
+
+    beneficiaire = models.ForeignKey(
+        "beneficiaires.Beneficiaire", on_delete=models.CASCADE, related_name="satisfactions_vague1",
+        verbose_name="Bénéficiaire",
+    )
+    vague = models.CharField("Vague de suivi", max_length=3, choices=VAGUES)
+    satisf_globale = models.PositiveSmallIntegerField(
+        "Satisfaction globale de la formation reçue", choices=NOTES_SATISFACTION_VAGUE1,
+        null=True, blank=True,
+    )
+    satisf_contenu_qualite = models.PositiveSmallIntegerField(
+        "Satisfaction du contenu et de la qualité de la formation", choices=NOTES_SATISFACTION_VAGUE1,
+        null=True, blank=True,
+    )
+    satisf_formateurs = models.PositiveSmallIntegerField(
+        "Satisfaction de la qualité des formateurs", choices=NOTES_SATISFACTION_VAGUE1,
+        null=True, blank=True,
+    )
+
+    # Cf. Suivi.soumission_kobo : supprimer la soumission supprime aussi cette ligne.
+    soumission_kobo = models.ForeignKey(
+        "imports.KoboSoumission", on_delete=models.CASCADE, null=True, blank=True,
+        related_name="satisfactions_vague1_creees", editable=False,
+    )
+
+    class Meta:
+        unique_together = [("beneficiaire", "vague")]
+        ordering = ["-id"]
+        verbose_name = "Satisfaction (vague 1)"
+        verbose_name_plural = "Satisfactions (vague 1)"
+
+    def __str__(self):
+        return f"{self.beneficiaire_id} - {self.get_vague_display()}"
 
 
 class SatisfactionInstitution(models.Model):

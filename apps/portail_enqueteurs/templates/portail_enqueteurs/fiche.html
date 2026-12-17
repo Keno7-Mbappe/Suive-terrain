@@ -139,7 +139,7 @@
                 {{ form.proposition_embauche.errors }}
             </div>
 
-            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:recherche,etudes,inactif">
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;situation:recherche,inactif">
                 <span class="question-label">{{ form.deja_emploi.label }}</span>
                 <div class="choix-groupe choix-groupe-binaire">
                     {% for bouton in form.deja_emploi %}
@@ -178,6 +178,36 @@
                     {% endfor %}
                 </div>
                 {{ form.accord_rappel.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui">
+                <span class="question-label">{{ form.satisf_globale.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.satisf_globale %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.satisf_globale.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui">
+                <span class="question-label">{{ form.satisf_contenu_qualite.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.satisf_contenu_qualite %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.satisf_contenu_qualite.errors }}
+            </div>
+
+            <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui">
+                <span class="question-label">{{ form.satisf_formateurs.label }}</span>
+                <div class="choix-groupe">
+                    {% for bouton in form.satisf_formateurs %}
+                    <label class="choix-bouton" for="{{ bouton.id_for_label }}">{{ bouton.tag }}<span>{{ bouton.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+                {{ form.satisf_formateurs.errors }}
             </div>
 
             <div class="fiche-etape" data-depend="issue_contact:joint;consentement:oui;_profil_est_refugie:oui">

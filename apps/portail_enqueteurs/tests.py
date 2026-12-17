@@ -108,6 +108,7 @@ class NouvelleFicheVague1Tests(TestCase):
                 "consentement": "oui", "situation": "emploi", "secteur": "commerce",
                 "entreprise": "Boutique Ali", "lien_formation": "direct", "delai_emploi": "moins_1",
                 "utilite_formation": "beaucoup", "recommande": "oui", "accord_rappel": "oui",
+                "satisf_globale": "5", "satisf_contenu_qualite": "5", "satisf_formateurs": "5",
                 # Tentative d'injection : ce champ n'existe pas dans le formulaire,
                 # il ne doit avoir strictement aucun effet sur l'appel à Kobo.
                 "enqueteur": "inap1",
@@ -199,6 +200,7 @@ class FicheSuiviVague1FormTests(TestCase):
             "canal": "telephone", "date_contact": "2026-12-15", "issue_contact": "joint",
             "consentement": "oui", "situation": "inactif", "deja_emploi": "non",
             "utilite_formation": "beaucoup", "recommande": "oui", "accord_rappel": "oui",
+            "satisf_globale": "5", "satisf_contenu_qualite": "5", "satisf_formateurs": "5",
         }
 
     def _form(self, **overrides):
@@ -261,3 +263,21 @@ class FicheSuiviVague1FormTests(TestCase):
         form = self._form(handicap="oui")
         self.assertFalse(form.is_valid())
         self.assertIn("type_handicap", form.errors)
+
+    def test_module_satisfaction_obligatoire_si_joint_et_consentement(self):
+        form = self._form(satisf_globale="", satisf_contenu_qualite="", satisf_formateurs="")
+        self.assertFalse(form.is_valid())
+        self.assertIn("satisf_globale", form.errors)
+        self.assertIn("satisf_contenu_qualite", form.errors)
+        self.assertIn("satisf_formateurs", form.errors)
+
+    def test_module_satisfaction_pose_quelle_que_soit_la_situation(self):
+        # "inactif" (situation de self.base) n'est pas une situation d'emploi :
+        # le module satisfaction doit tout de même être exigé.
+        form = self._form()
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_etudes_nest_plus_une_option_de_situation(self):
+        form = self._form(situation="etudes")
+        self.assertFalse(form.is_valid())
+        self.assertIn("situation", form.errors)
