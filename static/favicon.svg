@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3E6690"/>
-      <stop offset="1" stop-color="#1E3A5F"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <rect x="16" y="34" width="8" height="16" rx="2.5" fill="#fff"/>
-  <rect x="28" y="24" width="8" height="26" rx="2.5" fill="#fff" fill-opacity="0.92"/>
-  <rect x="40" y="14" width="8" height="36" rx="2.5" fill="#fff" fill-opacity="0.85"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0E113C"/><g transform="translate(5.6 20) scale(.24)"><polygon points="0,42 117,2 57,89" fill="#6D8ED6" fill-opacity=".7"/><polygon points="49,46 166,6 106,93" fill="#9DB4E8"/><polygon points="98,50 216,11 155,98" fill="#fff"/></g></svg>

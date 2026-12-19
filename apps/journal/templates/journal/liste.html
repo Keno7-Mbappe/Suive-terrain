@@ -1,15 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Journal des modifications &ndash; PDCED Skills{% endblock %}
 {% block content %}
-<div class="hero">
-    <div>
-        <h1>Journal des modifications</h1>
-        <p>{{ page_obj.paginator.count }} entrée(s) &middot; traçabilité des créations, modifications et suppressions</p>
+<header class="page-head">
+    <div class="page-head-main">
+        <span class="page-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></span>
+        <div>
+            <span class="eyebrow">Contrôle</span>
+            <h1>Journal des modifications</h1>
+            <p class="page-lead">Traçabilité des créations, modifications et suppressions.</p>
+        </div>
     </div>
-</div>
-<div class="actions-bar actions-bar-bas">
+</header>
+<section class="stat-strip" aria-label="Chiffres clés">
+    <div class="stat"><span>Entrées</span><strong data-compte="{{ page_obj.paginator.count }}">{{ page_obj.paginator.count }}</strong></div>
+</section>
+<div class="panel panel-table">
+<div class="toolbar">
     <form method="get" class="filters">
-        <div class="filter-field">
+        <div class="filter-field recherche">
             <label for="q">Recherche</label>
             <input type="search" name="q" id="q" value="{{ recherche }}" placeholder="Objet concerné">
         </div>
@@ -33,7 +41,7 @@
         </div>
         <div class="filter-field">
             <label>&nbsp;</label>
-            <button type="submit" class="secondary-button">Rechercher</button>
+            <button type="submit" class="secondary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher</button>
         </div>
         {% if filtres_actifs %}
         <div class="filter-field">
@@ -43,7 +51,6 @@
         {% endif %}
     </form>
 </div>
-<div class="panel">
     <div class="table-scroll">
     <table class="data-table">
         <thead>
@@ -64,16 +71,16 @@
                 <td>{{ m.details|default:"-" }}</td>
             </tr>
             {% empty %}
-            <tr><td colspan="6" class="empty-state">Aucune modification journalisée.</td></tr>
+            <tr><td colspan="6" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></span><strong>Aucune modification journalisée</strong><p>Chaque création, modification ou suppression sera tracée ici.</p></div></td></tr>
             {% endfor %}
         </tbody>
     </table>
     </div>
     {% if is_paginated %}
     <div class="pagination">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&{{ querystring_filtres }}">&laquo; Précédent</a>{% endif %}
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&{{ querystring_filtres }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Précédent</a>{% endif %}
         <span>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&{{ querystring_filtres }}">Suivant &raquo;</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&{{ querystring_filtres }}">Suivant<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>{% endif %}
     </div>
     {% endif %}
 </div>

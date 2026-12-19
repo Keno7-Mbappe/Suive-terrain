@@ -1,0 +1,37 @@
+{% load static %}
+{# Animation d'accueil jouée une seule fois après la connexion (cf. app.js : le formulaire #}
+{# de connexion pose un drapeau en sessionStorage, consommé à la première page affichée). #}
+{# Rejouable à la demande en ajoutant ?intro à l'adresse. Passée si l'on clique ou appuie sur Échap. #}
+<div class="intro" id="intro" hidden aria-hidden="true">
+    <div class="intro-fond">
+        <i class="intro-aurore intro-aurore-1"></i>
+        <i class="intro-aurore intro-aurore-2"></i>
+        <i class="intro-aurore intro-aurore-3"></i>
+        <div class="intro-grille"></div>
+    </div>
+    <div class="intro-scene">
+        <div class="intro-logo" role="img" aria-label="Skills projet">
+            <svg class="intro-chevrons" viewBox="0 0 220 100" aria-hidden="true">
+                <polygon class="intro-c1" points="0,42 117,2 57,89" fill="#262E6E"/>
+                <polygon class="intro-c2" points="49,46 166,6 106,93" fill="#22419C"/>
+                <polygon class="intro-c3" points="98,50 216,11 155,98" fill="#4266B2"/>
+            </svg>
+            <div class="intro-mot">
+                <img src="{% static 'img/brand/skills-mot.png' %}" alt="" width="450" height="207">
+                <span class="intro-eclat"></span>
+            </div>
+        </div>
+        <p class="intro-titre">PDCED <span>·</span> Plateforme de suivi des bénéficiaires</p>
+        <div class="intro-partenaires">
+            <span class="intro-label">Un programme porté par</span>
+            <div class="intro-logos">
+                <span class="intro-partenaire"><img src="{% static 'img/brand/min-travail.png' %}" alt="Ministère du Travail"></span>
+                <span class="intro-partenaire"><img src="{% static 'img/brand/min-education.png' %}" alt="Ministère de l'Éducation nationale et de la Formation professionnelle"></span>
+                <span class="intro-partenaire intro-partenaire-large"><img src="{% static 'img/brand/banque-mondiale.png' %}" alt="Banque mondiale"></span>
+            </div>
+        </div>
+        <div class="intro-bienvenue"><span>Bienvenue</span><strong>{{ intro_nom }}</strong></div>
+        <div class="intro-progression"><i></i></div>
+    </div>
+    <button type="button" class="intro-passer">Passer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5M13 17l5-5-5-5"/></svg></button>
+</div>

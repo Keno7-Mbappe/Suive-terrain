@@ -1,18 +1,32 @@
 {% extends "base.html" %}
 {% block title %}Formations &ndash; PDCED Skills{% endblock %}
 {% block content %}
-<div class="hero">
-    <div>
-        <h1>Formations</h1>
-        <p>{{ page_obj.paginator.count }} formation(s) &middot; {{ nb_achevees }} achevée(s) &middot; {{ nb_en_cours }} en cours &middot; {{ nb_abandonnees }} abandonnée(s) &middot; {{ nb_echecs }} échec(s)</p>
+<header class="page-head">
+    <div class="page-head-main">
+        <span class="page-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg></span>
+        <div>
+            <span class="eyebrow">Parcours</span>
+            <h1>Formations</h1>
+            <p class="page-lead">Domaines, centres et avancement des formations suivies par les bénéficiaires.</p>
+        </div>
     </div>
-    {% if user.profile.is_saisie %}
-    <a href="{% url 'formations:creer' %}" class="primary-button">+ Nouvelle formation</a>
-    {% endif %}
-</div>
-<div class="actions-bar actions-bar-bas">
+    <div class="page-actions">
+        {% if user.profile.is_saisie %}
+        <a href="{% url 'formations:creer' %}" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouvelle formation</a>
+        {% endif %}
+    </div>
+</header>
+<section class="stat-strip" aria-label="Chiffres clés">
+    <div class="stat"><span>Formations</span><strong data-compte="{{ page_obj.paginator.count }}">{{ page_obj.paginator.count }}</strong></div>
+    <div class="stat" data-ton="good"><span>Achevées</span><strong data-compte="{{ nb_achevees }}">{{ nb_achevees }}</strong></div>
+    <div class="stat"><span>En cours</span><strong data-compte="{{ nb_en_cours }}">{{ nb_en_cours }}</strong></div>
+    <div class="stat" data-ton="bad"><span>Abandonnées</span><strong data-compte="{{ nb_abandonnees }}">{{ nb_abandonnees }}</strong></div>
+    <div class="stat" data-ton="warn"><span>Échecs</span><strong data-compte="{{ nb_echecs }}">{{ nb_echecs }}</strong></div>
+</section>
+<div class="panel panel-table">
+<div class="toolbar">
     <form method="get" class="filters">
-        <div class="filter-field">
+        <div class="filter-field recherche">
             <label for="q">Recherche</label>
             <input type="search" name="q" id="q" value="{{ recherche }}" placeholder="Bénéficiaire ou domaine">
         </div>
@@ -56,7 +70,7 @@
         </div>
         <div class="filter-field">
             <label>&nbsp;</label>
-            <button type="submit" class="secondary-button">Rechercher</button>
+            <button type="submit" class="secondary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher</button>
         </div>
         {% if filtres_actifs %}
         <div class="filter-field">
@@ -66,7 +80,6 @@
         {% endif %}
     </form>
 </div>
-<div class="panel">
     <div class="table-scroll">
     <table class="data-table">
         <thead>
@@ -83,21 +96,21 @@
                 <td><span class="badge {% if f.statut_formation == 'achevee' %}badge-good{% elif f.statut_formation == 'abandonnee' %}badge-critical{% elif f.statut_formation == 'echec' %}badge-warning{% else %}badge-neutre{% endif %}">{{ f.get_statut_formation_display }}</span></td>
                 <td>
                     {% if user.profile.is_saisie or user.profile.is_validateur %}
-                    <a href="{% url 'formations:modifier' f.pk %}">Modifier</a>
+                    <a href="{% url 'formations:modifier' f.pk %}" class="lien-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Modifier</a>
                     {% endif %}
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="7" class="empty-state">Aucune formation enregistrée.</td></tr>
+            <tr><td colspan="7" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg></span><strong>Aucune formation enregistrée</strong><p>Les formations suivies par les bénéficiaires apparaîtront ici.</p></div></td></tr>
             {% endfor %}
         </tbody>
     </table>
     </div>
     {% if is_paginated %}
     <div class="pagination">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&{{ querystring_filtres }}">&laquo; Précédent</a>{% endif %}
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&{{ querystring_filtres }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Précédent</a>{% endif %}
         <span>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&{{ querystring_filtres }}">Suivant &raquo;</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&{{ querystring_filtres }}">Suivant<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>{% endif %}
     </div>
     {% endif %}
 </div>

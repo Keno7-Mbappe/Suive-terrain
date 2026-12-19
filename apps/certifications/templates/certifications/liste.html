@@ -1,18 +1,29 @@
 {% extends "base.html" %}
 {% block title %}Certifications &ndash; PDCED Skills{% endblock %}
 {% block content %}
-<div class="hero">
-    <div>
-        <h1>Certifications</h1>
-        <p>{{ page_obj.paginator.count }} certification(s) délivrée(s) &middot; {{ nb_types }} type(s) de certificat</p>
+<header class="page-head">
+    <div class="page-head-main">
+        <span class="page-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></svg></span>
+        <div>
+            <span class="eyebrow">Parcours</span>
+            <h1>Certifications</h1>
+            <p class="page-lead">Certificats délivrés à l'issue des formations.</p>
+        </div>
     </div>
-    {% if user.profile.is_saisie %}
-    <a href="{% url 'certifications:creer' %}" class="primary-button">+ Nouvelle certification</a>
-    {% endif %}
-</div>
-<div class="actions-bar actions-bar-bas">
+    <div class="page-actions">
+        {% if user.profile.is_saisie %}
+        <a href="{% url 'certifications:creer' %}" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouvelle certification</a>
+        {% endif %}
+    </div>
+</header>
+<section class="stat-strip" aria-label="Chiffres clés">
+    <div class="stat" data-ton="good"><span>Certifications délivrées</span><strong data-compte="{{ page_obj.paginator.count }}">{{ page_obj.paginator.count }}</strong></div>
+    <div class="stat"><span>Types de certificat</span><strong data-compte="{{ nb_types }}">{{ nb_types }}</strong></div>
+</section>
+<div class="panel panel-table">
+<div class="toolbar">
     <form method="get" class="filters">
-        <div class="filter-field">
+        <div class="filter-field recherche">
             <label for="q">Recherche</label>
             <input type="search" name="q" id="q" value="{{ recherche }}" placeholder="Bénéficiaire ou type">
         </div>
@@ -38,7 +49,7 @@
         {% endif %}
         <div class="filter-field">
             <label>&nbsp;</label>
-            <button type="submit" class="secondary-button">Rechercher</button>
+            <button type="submit" class="secondary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher</button>
         </div>
         {% if filtres_actifs %}
         <div class="filter-field">
@@ -48,7 +59,6 @@
         {% endif %}
     </form>
 </div>
-<div class="panel">
     <table class="data-table">
         <thead>
             <tr><th>Bénéficiaire</th><th>Type de certificat</th><th>Date</th><th></th></tr>
@@ -61,20 +71,20 @@
                 <td>{{ c.date_certification }}</td>
                 <td>
                     {% if user.profile.is_saisie or user.profile.is_validateur %}
-                    <a href="{% url 'certifications:modifier' c.pk %}">Modifier</a>
+                    <a href="{% url 'certifications:modifier' c.pk %}" class="lien-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Modifier</a>
                     {% endif %}
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="4" class="empty-state">Aucune certification enregistrée.</td></tr>
+            <tr><td colspan="4" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></svg></span><strong>Aucune certification enregistrée</strong><p>Les certificats délivrés aux bénéficiaires apparaîtront ici.</p></div></td></tr>
             {% endfor %}
         </tbody>
     </table>
     {% if is_paginated %}
     <div class="pagination">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&{{ querystring_filtres }}">&laquo; Précédent</a>{% endif %}
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&{{ querystring_filtres }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Précédent</a>{% endif %}
         <span>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&{{ querystring_filtres }}">Suivant &raquo;</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&{{ querystring_filtres }}">Suivant<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>{% endif %}
     </div>
     {% endif %}
 </div>

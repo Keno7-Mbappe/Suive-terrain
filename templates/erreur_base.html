@@ -1,0 +1,27 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0E113C">
+    <title>{% block title %}Erreur{% endblock %} &ndash; PDCED Skills</title>
+    <script>document.documentElement.classList.add("js");</script>
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="page-erreur">
+<main class="erreur">
+    <img src="{% static 'img/brand/skills.png' %}" alt="Skills projet" class="erreur-logo" width="680" height="207">
+    <div class="erreur-code" aria-hidden="true">
+        <img src="{% static 'img/brand/chevrons.svg' %}" alt="">
+        <span>{% block code %}{% endblock %}</span>
+    </div>
+    <h1>{% block titre %}{% endblock %}</h1>
+    <p>{% block texte %}{% endblock %}</p>
+    <div class="erreur-actions">
+        <a href="/" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>Retour à l'accueil</a>
+        <a href="javascript:history.back()" class="secondary-button">Page précédente</a>
+    </div>
+</main>
+</body>
+</html>

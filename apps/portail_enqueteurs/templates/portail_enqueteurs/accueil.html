@@ -1,17 +1,34 @@
 {% extends "portail_enqueteurs/base_enqueteur.html" %}
+{% load static %}
 {% block title %}Espace enquêteur &ndash; PDCED Skills{% endblock %}
 {% block content %}
-<div class="enqueteur-centre">
-    <div class="accueil-enqueteur-carte">
-        <span class="accueil-enqueteur-icone">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>
-        </span>
-        <h1>Nouvel appel à saisir ?</h1>
-        <p>Ouvrez une fiche pour chaque bénéficiaire contacté. Votre identifiant (<strong>{{ identifiant }}</strong>) est associé automatiquement &ndash; vous n'avez rien d'autre à renseigner.</p>
-        <a href="{% url 'portail_enqueteurs:nouvelle_fiche' %}" class="primary-button accueil-enqueteur-cta">
-            Nouvelle fiche bénéficiaire
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+<div class="enq-accueil">
+    <section class="enq-hero">
+        <div class="enq-hero-motif" aria-hidden="true"><img src="{% static 'img/brand/chevrons-blanc.svg' %}" alt=""></div>
+        <span class="enq-hero-eyebrow"><i></i>{% now "l j F" as aujourdhui %}{{ aujourdhui|capfirst }}</span>
+        <h1>Bonjour, {{ identifiant }}</h1>
+        <p>Nouvel appel à saisir ? Ouvrez une fiche pour chaque bénéficiaire contacté. Votre identifiant (<strong>{{ identifiant }}</strong>) est associé automatiquement &ndash; vous n'avez rien d'autre à renseigner.</p>
+        <a href="{% url 'portail_enqueteurs:nouvelle_fiche' %}" class="enq-cta">
+            <span class="enq-cta-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+            <span class="enq-cta-texte"><strong>Nouvelle fiche bénéficiaire</strong><small>Questionnaire de suivi · vague 1</small></span>
+            <svg class="enq-cta-fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-    </div>
+    </section>
+
+    <h2 class="enq-titre">Comment ça marche</h2>
+    <ol class="enq-etapes">
+        <li class="enq-etape">
+            <span class="enq-etape-num">1</span>
+            <div><strong>Choisissez le bénéficiaire</strong><p>Seules les personnes qui vous sont affectées apparaissent. Utilisez la recherche par nom.</p></div>
+        </li>
+        <li class="enq-etape">
+            <span class="enq-etape-num">2</span>
+            <div><strong>Répondez question par question</strong><p>Les questions suivantes s'adaptent aux réponses : seules celles qui concernent la personne s'affichent.</p></div>
+        </li>
+        <li class="enq-etape">
+            <span class="enq-etape-num">3</span>
+            <div><strong>Envoyez la fiche</strong><p>Elle part directement vers Kobo. En cas de coupure, la fiche reste affichée : réessayez simplement.</p></div>
+        </li>
+    </ol>
 </div>
 {% endblock %}

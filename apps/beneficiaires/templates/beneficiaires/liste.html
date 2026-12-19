@@ -1,18 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Bénéficiaires &ndash; PDCED Skills{% endblock %}
 {% block content %}
-<div class="hero">
-    <div>
-        <h1>Bénéficiaires</h1>
-        <p>{{ page_obj.paginator.count }} enregistré(s) &middot; {{ nb_actifs }} actif(s) &middot; {{ nb_femmes }} femmes / {{ nb_hommes }} hommes &middot; {{ nb_refugies }} réfugié(s) &middot; {{ nb_handicap }} en situation de handicap</p>
+<header class="page-head">
+    <div class="page-head-main">
+        <span class="page-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <div>
+            <span class="eyebrow">Parcours</span>
+            <h1>Bénéficiaires</h1>
+            <p class="page-lead">Registre des personnes accompagnées par le programme, toutes institutions confondues.</p>
+        </div>
     </div>
-    {% if user.profile.is_saisie %}
-    <a href="{% url 'beneficiaires:creer' %}" class="primary-button">+ Nouveau bénéficiaire</a>
-    {% endif %}
-</div>
-<div class="actions-bar actions-bar-bas">
+    <div class="page-actions">
+        {% if user.profile.is_saisie %}
+        <a href="{% url 'beneficiaires:creer' %}" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouveau bénéficiaire</a>
+        {% endif %}
+    </div>
+</header>
+<section class="stat-strip" aria-label="Chiffres clés">
+    <div class="stat"><span>Enregistrés</span><strong data-compte="{{ page_obj.paginator.count }}">{{ page_obj.paginator.count }}</strong></div>
+    <div class="stat" data-ton="good"><span>Actifs</span><strong data-compte="{{ nb_actifs }}">{{ nb_actifs }}</strong></div>
+    <div class="stat" data-ton="femmes"><span>Femmes</span><strong data-compte="{{ nb_femmes }}">{{ nb_femmes }}</strong></div>
+    <div class="stat" data-ton="neutre"><span>Hommes</span><strong data-compte="{{ nb_hommes }}">{{ nb_hommes }}</strong></div>
+    <div class="stat" data-ton="refugies"><span>Réfugiés</span><strong data-compte="{{ nb_refugies }}">{{ nb_refugies }}</strong></div>
+    <div class="stat" data-ton="handicap"><span>Handicap</span><strong data-compte="{{ nb_handicap }}">{{ nb_handicap }}</strong></div>
+</section>
+<div class="panel panel-table">
+<div class="toolbar">
     <form method="get" class="filters">
-        <div class="filter-field">
+        <div class="filter-field recherche">
             <label for="q">Recherche</label>
             <input type="search" name="q" id="q" value="{{ recherche }}" placeholder="Nom ou prénom">
         </div>
@@ -81,7 +96,7 @@
         </div>
         <div class="filter-field">
             <label>&nbsp;</label>
-            <button type="submit" class="secondary-button">Rechercher</button>
+            <button type="submit" class="secondary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher</button>
         </div>
         {% if filtres_actifs %}
         <div class="filter-field">
@@ -91,7 +106,6 @@
         {% endif %}
     </form>
 </div>
-<div class="panel">
     <div class="table-scroll">
     <table class="data-table">
         <thead>
@@ -104,38 +118,38 @@
         <tbody>
             {% for b in beneficiaires %}
             <tr>
-                <td>{{ b.id_beneficiaire }}</td>
-                <td>{{ b.nom }}</td>
+                <td><span class="mono">{{ b.id_beneficiaire }}</span></td>
+                <td><span class="cellule-personne" data-institution="{{ b.institution.type }}"><span class="avatar">{{ b.prenom|slice:":1" }}{{ b.nom|slice:":1" }}</span>{{ b.nom }}</span></td>
                 <td>{{ b.prenom }}</td>
                 <td>{{ b.get_sexe_display }}</td>
                 <td>{{ b.date_naissance }}</td>
                 <td>{{ b.tranche_age }}</td>
                 <td>{{ b.get_region_display }}</td>
-                <td>{{ b.quartier|default:"-" }}</td>
-                <td>{{ b.niveau_etude|default:"-" }}</td>
+                <td>{{ b.quartier|default:"—" }}</td>
+                <td>{{ b.niveau_etude|default:"—" }}</td>
                 <td><span class="badge badge-institution" data-institution="{{ b.institution.type }}">{{ b.institution }}</span></td>
-                <td>{{ b.telephone|default:"-" }}</td>
+                <td>{% if b.telephone %}<span class="mono">{{ b.telephone }}</span>{% else %}<span class="muet">—</span>{% endif %}</td>
                 <td>{{ b.date_enregistrement }}</td>
                 <td><span class="badge {% if b.statut == 'actif' %}badge-good{% elif b.statut == 'abandon' %}badge-critical{% else %}badge-neutral{% endif %}">{{ b.get_statut_display }}</span></td>
-                <td>{% if b.est_refugie %}<span class="badge badge-neutre">{{ b.get_pays_origine_display|default:"Oui" }}</span>{% else %}-{% endif %}</td>
-                <td>{% if b.situation_handicap %}<span class="badge badge-neutre">{{ b.get_type_handicap_display|default:"Oui" }}</span>{% else %}-{% endif %}</td>
+                <td>{% if b.est_refugie %}<span class="badge badge-neutre">{{ b.get_pays_origine_display|default:"Oui" }}</span>{% else %}<span class="muet">—</span>{% endif %}</td>
+                <td>{% if b.situation_handicap %}<span class="badge badge-neutre">{{ b.get_type_handicap_display|default:"Oui" }}</span>{% else %}<span class="muet">—</span>{% endif %}</td>
                 <td>
                     {% if user.profile.is_saisie or user.profile.is_validateur %}
-                    <a href="{% url 'beneficiaires:modifier' b.pk %}">Modifier</a>
+                    <a href="{% url 'beneficiaires:modifier' b.pk %}" class="lien-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Modifier</a>
                     {% endif %}
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="16" class="empty-state">Aucun bénéficiaire enregistré.</td></tr>
+            <tr><td colspan="16" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><strong>Aucun bénéficiaire enregistré</strong><p>Ajustez les filtres ou enregistrez un nouveau bénéficiaire.</p></div></td></tr>
             {% endfor %}
         </tbody>
     </table>
     </div>
     {% if is_paginated %}
     <div class="pagination">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&{{ querystring_filtres }}">&laquo; Précédent</a>{% endif %}
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&{{ querystring_filtres }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Précédent</a>{% endif %}
         <span>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&{{ querystring_filtres }}">Suivant &raquo;</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&{{ querystring_filtres }}">Suivant<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>{% endif %}
     </div>
     {% endif %}
 </div>

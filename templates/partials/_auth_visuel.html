@@ -1,0 +1,28 @@
+{% load static %}
+{# Panneau de marque des écrans de connexion (espace institutions et portail enquêteurs). #}
+<section class="auth-visuel" aria-label="PDCED Skills">
+    <div class="auth-motif" aria-hidden="true">
+        <img src="{% static 'img/brand/chevrons-blanc.svg' %}" alt="" class="auth-chevron auth-chevron-1">
+        <img src="{% static 'img/brand/chevrons-blanc.svg' %}" alt="" class="auth-chevron auth-chevron-2">
+        <img src="{% static 'img/brand/chevrons-blanc.svg' %}" alt="" class="auth-chevron auth-chevron-3">
+    </div>
+    <img src="{% static 'img/brand/skills-blanc.png' %}" alt="Skills projet" class="auth-logo" width="680" height="207">
+    <div class="auth-accroche">
+        <span class="auth-eyebrow">{{ auth_eyebrow|default:"Plateforme de suivi" }}</span>
+        <h2>{{ auth_titre|default:"Chaque parcours suivi, de la formation jusqu'à l'emploi." }}</h2>
+        <p>{{ auth_texte|default:"Bénéficiaires, insertion, satisfaction : les données des trois institutions du projet réunies et contrôlées en un seul endroit." }}</p>
+    </div>
+    <ul class="auth-institutions" aria-label="Institutions du projet">
+        <li data-institution="dgfp"><i></i>DGFP</li>
+        <li data-institution="inap"><i></i>INAP</li>
+        <li data-institution="anefip"><i></i>ANEFIP</li>
+    </ul>
+    <div class="auth-partenaires">
+        <span>Avec le soutien de</span>
+        <div>
+            <img src="{% static 'img/brand/min-travail.png' %}" alt="Ministère du Travail">
+            <img src="{% static 'img/brand/min-education.png' %}" alt="Ministère de l'Éducation nationale et de la Formation professionnelle">
+            <img src="{% static 'img/brand/banque-mondiale.png' %}" alt="Banque mondiale" class="large">
+        </div>
+    </div>
+</section>

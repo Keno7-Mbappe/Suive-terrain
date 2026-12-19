@@ -1,16 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Soumissions Kobo &ndash; PDCED Skills{% endblock %}
 {% block content %}
-<div class="hero">
-    <div>
-        <h1>Validation des soumissions Kobo</h1>
-        <p>{{ nb_total }} soumission(s) &middot; <strong>{{ nb_nouveau }} à valider</strong> &middot; {{ nb_erreur }} en erreur &middot; {{ nb_integre }} intégrée(s)</p>
+<header class="page-head">
+    <div class="page-head-main">
+        <span class="page-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
+        <div>
+            <span class="eyebrow">Contrôle</span>
+            <h1>Validation des soumissions Kobo</h1>
+            <p class="page-lead">Chaque questionnaire reçu de Kobo attend ici une relecture : ouvrez-le pour le lire en entier, le corriger, le supprimer ou le valider. Il n'entre dans la base et le tableau de bord qu'une fois validé.</p>
+        </div>
     </div>
-    <div class="actions-bar actions-bar-bas">
-    <form method="post" action="{% url 'imports:actualiser' %}" class="inline-form">
-        {% csrf_token %}
-        <button type="submit" class="primary-button">&#8635; Actualiser depuis Kobo</button>
-    </form>
+    <div class="page-actions">
+        <form method="post" action="{% url 'imports:actualiser' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>Actualiser depuis Kobo</button>
+        </form>
+    </div>
+</header>
+<section class="stat-strip" aria-label="Chiffres clés">
+    <div class="stat"><span>Soumissions</span><strong data-compte="{{ nb_total }}">{{ nb_total }}</strong></div>
+    <div class="stat" data-ton="warn"><span>À valider</span><strong data-compte="{{ nb_nouveau }}">{{ nb_nouveau }}</strong></div>
+    <div class="stat" data-ton="bad"><span>En erreur</span><strong data-compte="{{ nb_erreur }}">{{ nb_erreur }}</strong></div>
+    <div class="stat" data-ton="good"><span>Intégrées</span><strong data-compte="{{ nb_integre }}">{{ nb_integre }}</strong></div>
+</section>
+<div class="panel panel-table">
+<div class="toolbar">
     <form method="get" class="filters">
         <div class="filter-field">
             <label for="statut">Statut</label>
@@ -31,10 +45,7 @@
             </select>
         </div>
     </form>
-    </div>
 </div>
-<div class="panel">
-    <p class="panel-sub" style="margin-left:0">Chaque questionnaire reçu de Kobo attend ici une relecture : ouvrez-le pour le lire en entier, le corriger, le supprimer ou le valider. Il n'entre dans la base et le tableau de bord qu'une fois validé.</p>
     <div class="table-scroll">
     <table class="data-table">
         <thead>
@@ -45,7 +56,7 @@
             <tr>
                 <td>{{ s.get_type_formulaire_display }}</td>
                 <td>{{ s.personne_concernee }}</td>
-                <td>{{ s.institution|default:"-" }}</td>
+                <td>{% if s.institution %}<span class="badge badge-institution" data-institution="{{ s.institution.type }}">{{ s.institution }}</span>{% else %}<span class="muet">—</span>{% endif %}</td>
                 <td>
                     {% if s.statut == "integre" %}<span class="badge badge-good">Intégré</span>
                     {% elif s.statut == "erreur" %}<span class="badge badge-critical">Erreur</span>
@@ -57,7 +68,7 @@
                 <td>{% if s.traite_le %}{{ s.traite_le|date:"d/m/Y H:i" }}{% if s.traite_par %} &middot; {{ s.traite_par.get_username }}{% endif %}{% else %}-{% endif %}</td>
                 <td>
                     <div class="ligne-actions">
-                        <a href="{% url 'imports:detail' s.pk %}">Ouvrir &rarr;</a>
+                        <a href="{% url 'imports:detail' s.pk %}">Ouvrir<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
                         <form method="post" action="{% url 'imports:supprimer' s.pk %}" class="inline-form"
                               onsubmit="return confirm('{% if s.statut == "integre" %}Supprimer définitivement cette soumission ? Elle est déjà intégrée : le suivi, la satisfaction et l\'insertion qu\'elle a créés dans la base seront supprimés avec elle.{% else %}Supprimer définitivement cette soumission ? Elle sera de nouveau téléchargée depuis Kobo à la prochaine synchronisation si elle y existe encore.{% endif %}');">
                             {% csrf_token %}
@@ -69,16 +80,16 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="7" class="empty-state">Aucune soumission pour l'instant.</td></tr>
+            <tr><td colspan="7" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><strong>Aucune soumission pour l'instant</strong><p>Cliquez sur « Actualiser depuis Kobo » pour rapatrier les derniers questionnaires.</p></div></td></tr>
             {% endfor %}
         </tbody>
     </table>
     </div>
     {% if is_paginated %}
     <div class="pagination">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&statut={{ filtre_statut }}&type={{ filtre_type }}">&laquo; Précédent</a>{% endif %}
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&statut={{ filtre_statut }}&type={{ filtre_type }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Précédent</a>{% endif %}
         <span>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&statut={{ filtre_statut }}&type={{ filtre_type }}">Suivant &raquo;</a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&statut={{ filtre_statut }}&type={{ filtre_type }}">Suivant<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>{% endif %}
     </div>
     {% endif %}
 </div>

@@ -2,23 +2,35 @@
 {% block title %}{{ titre }} &ndash; PDCED Skills{% endblock %}
 {% block content %}
 <div class="form-page">
-    <div class="panel form-panel" style="--accent: var(--c1-blue)">
-        <h3>{{ titre }}</h3>
+    {% if retour_url %}
+    <a href="{{ retour_url }}" class="retour-lien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Retour à la liste</a>
+    {% endif %}
+    <header class="page-head">
+        <div class="page-head-main">
+            <span class="page-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{% if supprimer_url %}<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>{% else %}<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/>{% endif %}</svg></span>
+            <div>
+                <span class="eyebrow">{% if supprimer_url %}Modification{% else %}Nouvelle saisie{% endif %}</span>
+                <h1>{{ titre }}</h1>
+                <p class="page-lead">Les champs marqués d'une erreur sont signalés en rouge. Les modifications sont tracées dans le journal.</p>
+            </div>
+        </div>
+    </header>
+    <div class="panel form-panel">
         {% if form.non_field_errors %}
-        <div class="form-alert">{{ form.non_field_errors|join:" " }}</div>
+        <div class="form-panel-body"><div class="form-alert">{{ form.non_field_errors|join:" " }}</div></div>
         {% endif %}
-        <form method="post" class="crud-form" novalidate id="crud-form">
+        <form method="post" class="crud-form form-panel-body" novalidate id="crud-form">
             {% csrf_token %}
             {{ form.as_p }}
         </form>
         <div class="form-actions">
-            <button type="submit" form="crud-form" class="primary-button">Enregistrer</button>
+            <button type="submit" form="crud-form" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Enregistrer</button>
             <a href="{{ retour_url }}" class="secondary-button">Annuler</a>
             {% if supprimer_url %}
             <form method="post" action="{{ supprimer_url }}" class="inline-form"
                   onsubmit="return confirm('{{ supprimer_confirmation|default:"Supprimer définitivement ?"|escapejs }}');">
                 {% csrf_token %}
-                <button type="submit" class="danger-button">Supprimer</button>
+                <button type="submit" class="danger-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Supprimer</button>
             </form>
             {% endif %}
         </div>

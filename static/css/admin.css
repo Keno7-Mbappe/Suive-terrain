@@ -1,0 +1,35 @@
+/* Habillage de l'administration Django aux couleurs du projet Skills */
+:root, html[data-theme="light"] {
+    --primary: #22419C;
+    --secondary: #0E113C;
+    --accent: #9DB4E8;
+    --primary-fg: #fff;
+    --header-color: #E6EBFA;
+    --header-branding-color: #fff;
+    --header-bg: #0E113C;
+    --header-link-color: #fff;
+    --breadcrumbs-bg: #22419C;
+    --breadcrumbs-link-fg: #C8D6F4;
+    --link-fg: #22419C;
+    --link-hover-color: #172B67;
+    --link-selected-fg: #4266B2;
+    --button-bg: #22419C;
+    --button-hover-bg: #172B67;
+    --default-button-bg: #0E113C;
+    --default-button-hover-bg: #22419C;
+    --selected-row: #E3EAFA;
+    --object-tools-bg: #4266B2;
+    --object-tools-hover-bg: #22419C;
+    --font-family-primary: "Inter Variable", Inter, -apple-system, "Segoe UI", system-ui, sans-serif;
+}
+@font-face { font-family: "Inter Variable"; font-weight: 100 900; font-display: swap; src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2-variations"); }
+#header { background: linear-gradient(90deg, #0E113C, #262E6E 60%, #22419C); padding: 12px 32px; }
+.admin-marque { display: inline-flex; align-items: center; gap: 14px; color: #fff !important; text-decoration: none; font-weight: 600; letter-spacing: .02em; }
+.admin-marque img { height: 34px; width: auto; }
+.admin-marque span { padding-left: 14px; border-left: 1px solid rgba(255,255,255,.25); font-size: 15px; }
+.module { border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(16,20,46,.05), 0 8px 24px -14px rgba(16,20,46,.2); }
+.module h2, .module caption { background: #22419C; }
+.button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 10px !important; }
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number], textarea, select { border-radius: 8px; }
+.login #header { justify-content: center; }
+.login #container { border-radius: 18px; overflow: hidden; box-shadow: 0 30px 70px -24px rgba(11,15,51,.35); }

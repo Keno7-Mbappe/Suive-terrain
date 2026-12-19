@@ -1,0 +1,8 @@
+{# Fil d'Ariane de la barre haute : rubrique déduite de l'application Django courante. #}
+{% with section=request.resolver_match.app_name nom_vue=request.resolver_match.url_name %}
+<nav class="fil-ariane" aria-label="Fil d'Ariane">
+    <a href="{% if user.is_authenticated %}{% url 'dashboard:vue_ensemble' %}{% else %}{% url 'dashboard:public' %}{% endif %}">PDCED Skills</a>
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+    <strong>{% if section == "dashboard" %}{% if nom_vue == "vue_ensemble" %}Vue d'ensemble{% elif nom_vue == "public" %}Résultats publics{% else %}Tableau de bord{% endif %}{% elif section == "beneficiaires" %}Bénéficiaires{% elif section == "formations" %}Formations{% elif section == "certifications" %}Certifications{% elif section == "insertions" %}{% if nom_vue == "stages" %}Stages{% else %}Insertions{% endif %}{% elif section == "suivis" %}Suivis{% elif section == "satisfactions" %}Satisfactions{% elif section == "reporting" %}Rapports{% elif section == "journal" %}Journal des modifications{% elif section == "imports" %}Soumissions Kobo{% else %}Connexion{% endif %}</strong>
+</nav>
+{% endwith %}

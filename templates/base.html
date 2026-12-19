@@ -3,38 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#1E3A5F">
+    <meta name="theme-color" content="#0E113C">
+    <meta name="description" content="PDCED Skills - plateforme de suivi des bénéficiaires de formation (DGFP, INAP, ANEFIP).">
     <title>{% block title %}PDCED - Skills{% endblock %}</title>
+    <script>document.documentElement.classList.add("js");try{if(sessionStorage.getItem("pdced:intro")==="1"||/[?&]intro(=|&|$)/.test(location.search)){document.documentElement.classList.add("intro-attendue");}}catch(e){}</script>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <link rel="preload" href="{% static 'fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'fonts/plus-jakarta-sans-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <script src="{% static 'js/app.js' %}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
-{# Même coque (menu latéral + barre mobile) pour la vue interne et la vue publique : seul son #}
-{# contenu change selon la connexion, pour qu'elles se ressemblent vraiment. La connexion s'y #}
-{# ajoute aussi (classe .page-connexion, cf. dashboard.css) mais masque le menu : rien à y naviguer. #}
+<script>try{if(localStorage.getItem("pdced:menu-reduit")==="1"&&innerWidth>1100){document.body.classList.add("sidebar-reduite");}}catch(e){}</script>
+<div class="progress-top" aria-hidden="true"></div>
+{# Même coque (menu latéral + barre haute) pour la vue interne et la vue publique : seul son #}
+{# contenu change selon la connexion. La connexion s'y ajoute aussi (classe .page-connexion, #}
+{# cf. app.css) mais masque toute la coque : rien à y naviguer avant de s'authentifier. #}
 <div class="app">
     <div class="voile" data-menu-fermer></div>
     <aside class="sidebar" id="menu-lateral" aria-label="Menu">
         {% if user.is_authenticated %}
-        {% with section=request.resolver_match.app_name %}
-        <a href="{% url 'dashboard:vue_ensemble' %}" class="brand" title="PDCED – Skills">
-            <span class="brand-mark">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg>
-            </span>
-            <span class="brand-name">PDCED Skills<small>Suivi des bénéficiaires</small></span>
-        </a>
+        {% with section=request.resolver_match.app_name nom_vue=request.resolver_match.url_name %}
+        <div class="sidebar-head">
+            <a href="{% url 'dashboard:vue_ensemble' %}" class="brand" title="PDCED – Skills">
+                <img src="{% static 'img/brand/skills-blanc.png' %}" alt="Skills projet" class="brand-logo" width="680" height="207">
+                <img src="{% static 'img/brand/chevrons-blanc.svg' %}" alt="Skills projet" class="brand-mini">
+                <span class="brand-tag">PDCED · Suivi des bénéficiaires</span>
+            </a>
+            <button type="button" class="sidebar-reduire" data-reduire-menu title="Réduire le menu" aria-label="Réduire le menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/></svg>
+            </button>
+        </div>
         <nav class="nav-list" aria-label="Navigation principale">
-            <a href="{% url 'dashboard:vue_ensemble' %}" title="Vue d'ensemble" class="nav-link {% if request.resolver_match.url_name == 'vue_ensemble' %}active{% endif %}">
-                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+            <p class="nav-section">Pilotage</p>
+            <a href="{% url 'dashboard:vue_ensemble' %}" title="Vue d'ensemble" class="nav-link {% if nom_vue == 'vue_ensemble' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M10 21v-6h4v6"/></svg>
                 <span>Vue d'ensemble</span>
             </a>
-            <a href="{% url 'dashboard:index' %}" title="Tableau de bord" class="nav-link {% if section == 'dashboard' and request.resolver_match.url_name != 'vue_ensemble' %}active{% endif %}">
+            <a href="{% url 'dashboard:index' %}" title="Tableau de bord" class="nav-link {% if section == 'dashboard' and nom_vue != 'vue_ensemble' %}active{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
                 <span>Tableau de bord</span>
             </a>
+            <p class="nav-section">Parcours</p>
             <a href="{% url 'beneficiaires:liste' %}" title="Bénéficiaires" class="nav-link {% if section == 'beneficiaires' %}active{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 <span>Bénéficiaires</span>
@@ -47,14 +57,15 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></svg>
                 <span>Certifications</span>
             </a>
-            <a href="{% url 'insertions:liste' %}" title="Insertions" class="nav-link {% if section == 'insertions' and request.resolver_match.url_name != 'stages' %}active{% endif %}">
+            <a href="{% url 'insertions:liste' %}" title="Insertions" class="nav-link {% if section == 'insertions' and nom_vue != 'stages' %}active{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
                 <span>Insertions</span>
             </a>
-            <a href="{% url 'insertions:stages' %}" title="Stages" class="nav-link {% if request.resolver_match.url_name == 'stages' %}active{% endif %}">
-                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            <a href="{% url 'insertions:stages' %}" title="Stages" class="nav-link {% if nom_vue == 'stages' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
                 <span>Stages</span>
             </a>
+            <p class="nav-section">Suivi &amp; résultats</p>
             <a href="{% url 'suivis:liste' %}" title="Suivis" class="nav-link {% if section == 'suivis' %}active{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                 <span>Suivis</span>
@@ -68,20 +79,20 @@
                 <span>Rapports</span>
             </a>
             {% if user.profile.is_validateur %}
-            <div class="nav-sep"></div>
-            <a href="{% url 'journal:liste' %}" title="Journal des modifications" class="nav-link {% if section == 'journal' %}active{% endif %}">
-                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
-                <span>Journal</span>
-            </a>
+            <p class="nav-section">Contrôle</p>
             <a href="{% url 'imports:liste' %}" title="Soumissions Kobo" class="nav-link {% if section == 'imports' %}active{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
                 <span>Soumissions Kobo</span>
                 {% if nav_soumissions_a_traiter %}<span class="nav-count" title="À traiter">{{ nav_soumissions_a_traiter }}</span>{% endif %}
             </a>
+            <a href="{% url 'journal:liste' %}" title="Journal des modifications" class="nav-link {% if section == 'journal' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
+                <span>Journal</span>
+            </a>
             {% endif %}
         </nav>
         <div class="sidebar-bas">
-            <a href="{% url 'dashboard:public' %}" title="Vue publique" class="nav-link">
+            <a href="{% url 'dashboard:public' %}" title="Vue publique" class="nav-link {% if nom_vue == 'public' %}active{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                 <span>Vue publique</span>
             </a>
@@ -89,7 +100,7 @@
                 <span class="user-avatar">{{ user.get_username|slice:":1" }}</span>
                 <span class="user-info">
                     <strong>{{ user.get_username }}</strong>
-                    <span>{% if user.profile %}{{ user.profile.get_role_display }}{% else %}Utilisateur{% endif %}</span>
+                    <span>{% if user.profile %}{{ user.profile.get_role_display }}{% if user.profile.institution %} · {{ user.profile.institution }}{% endif %}{% else %}Utilisateur{% endif %}</span>
                 </span>
                 <form action="{% url 'logout' %}" method="post" class="inline-form">
                     {% csrf_token %}
@@ -102,13 +113,15 @@
         {% endwith %}
         {% else %}
         {# Visiteur non connecté : même habillage que l'espace institutions, navigation réduite. #}
-        <a href="{% url 'dashboard:public' %}" class="brand" title="PDCED – Skills">
-            <span class="brand-mark">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg>
-            </span>
-            <span class="brand-name">PDCED Skills<small>Suivi des bénéficiaires de formation</small></span>
-        </a>
+        <div class="sidebar-head">
+            <a href="{% url 'dashboard:public' %}" class="brand" title="PDCED – Skills">
+                <img src="{% static 'img/brand/skills-blanc.png' %}" alt="Skills projet" class="brand-logo" width="680" height="207">
+                <img src="{% static 'img/brand/chevrons-blanc.svg' %}" alt="Skills projet" class="brand-mini">
+                <span class="brand-tag">Résultats du programme</span>
+            </a>
+        </div>
         <nav class="nav-list" aria-label="Navigation principale">
+            <p class="nav-section">Transparence</p>
             <a href="{% url 'dashboard:public' %}" title="Résultats publics" class="nav-link active">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
                 <span>Résultats publics</span>
@@ -123,102 +136,61 @@
         {% endif %}
     </aside>
     <div class="app-main">
-        <header class="mobilebar">
-            <button type="button" class="mobilebar-menu" id="menu-bouton" aria-controls="menu-lateral" aria-expanded="false" aria-label="Ouvrir le menu">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        {# Bandeau dégradé animé derrière l'en-tête de page (hauteur ajustée par app.js) #}
+        <div class="banniere" aria-hidden="true">
+            <i class="banniere-aurore banniere-aurore-1"></i>
+            <i class="banniere-aurore banniere-aurore-2"></i>
+            <i class="banniere-aurore banniere-aurore-3"></i>
+            <span class="banniere-trame"></span>
+            <img src="{% static 'img/brand/chevrons-blanc.svg' %}" alt="" class="banniere-chevrons">
+            <span class="banniere-lueur"></span>
+        </div>
+        <header class="topbar">
+            <button type="button" class="topbar-menu" id="menu-bouton" aria-controls="menu-lateral" aria-expanded="false" aria-label="Ouvrir le menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg>
             </button>
-            <a href="{% if user.is_authenticated %}{% url 'dashboard:vue_ensemble' %}{% else %}{% url 'dashboard:public' %}{% endif %}" class="mobilebar-brand">
-                <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg></span>
-                <strong>PDCED Skills</strong>
+            <a href="{% if user.is_authenticated %}{% url 'dashboard:vue_ensemble' %}{% else %}{% url 'dashboard:public' %}{% endif %}" class="topbar-brand" aria-label="Accueil PDCED Skills">
+                <img src="{% static 'img/brand/skills-blanc.png' %}" alt="Skills projet" width="680" height="207" class="logo-blanc">
+                <img src="{% static 'img/brand/skills.png' %}" alt="" width="680" height="207" class="logo-couleur">
             </a>
-            {% if user.is_authenticated %}
-                {% if nav_soumissions_a_traiter %}
-                <a href="{% url 'imports:liste' %}" class="mobilebar-alerte" title="Soumissions Kobo à traiter" aria-label="{{ nav_soumissions_a_traiter }} soumission(s) Kobo à traiter">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-                    <b>{{ nav_soumissions_a_traiter }}</b>
+            {% include "partials/_fil_ariane.html" %}
+            <div class="topbar-actions">
+                <span class="topbar-date">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M3 10h18M8 2.5v4M16 2.5v4"/></svg>
+                    {% now "l j F Y" as aujourdhui %}{{ aujourdhui|capfirst }}
+                </span>
+                {% if user.is_authenticated %}
+                    {% if nav_soumissions_a_traiter %}
+                    <a href="{% url 'imports:liste' %}" class="topbar-alerte" title="Soumissions Kobo à traiter" aria-label="{{ nav_soumissions_a_traiter }} soumission(s) Kobo à traiter">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                        <span>À valider</span>
+                        <b>{{ nav_soumissions_a_traiter }}</b>
+                    </a>
+                    {% endif %}
+                {% else %}
+                <a href="{% url 'login' %}" class="topbar-connexion">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+                    Connexion
                 </a>
                 {% endif %}
-            {% else %}
-            <a href="{% url 'login' %}" class="mobilebar-connexion">Connexion</a>
-            {% endif %}
+            </div>
         </header>
-        <main class="page">
+        <main class="page" id="contenu">
             {% if messages %}
-            <ul class="messages">
+            <ul class="messages" role="status">
                 {% for message in messages %}
-                <li class="{{ message.tags }}">{{ message }}</li>
+                <li class="{{ message.tags }}"><span>{{ message }}</span></li>
                 {% endfor %}
             </ul>
             {% endif %}
             {% block content %}{% endblock %}
         </main>
+        <footer class="app-footer">
+            <span><i></i>PDCED Skills · Suivi des bénéficiaires de formation</span>
+            <span>République de Djibouti · avec l'appui de la Banque mondiale</span>
+        </footer>
     </div>
 </div>
-<script>
-(function () {
-    // Menu latéral en tiroir sur téléphone et tablette.
-    var corps = document.body, bouton = document.getElementById("menu-bouton");
-    function basculer(ouvert) {
-        corps.classList.toggle("menu-ouvert", ouvert);
-        if (bouton) { bouton.setAttribute("aria-expanded", ouvert ? "true" : "false"); }
-    }
-    if (bouton) {
-        bouton.addEventListener("click", function () { basculer(!corps.classList.contains("menu-ouvert")); });
-        Array.prototype.forEach.call(document.querySelectorAll("[data-menu-fermer]"), function (el) {
-            el.addEventListener("click", function () { basculer(false); });
-        });
-        document.addEventListener("keydown", function (e) {
-            if (e.key === "Escape" && corps.classList.contains("menu-ouvert")) { basculer(false); bouton.focus(); }
-        });
-        window.matchMedia("(min-width: 1001px)").addEventListener("change", function () { basculer(false); });
-    }
-
-    // Tableaux : chaque cellule reçoit l'intitulé de sa colonne, ce qui permet de les
-    // afficher en fiches sur téléphone (sans JavaScript, ils défilent horizontalement).
-    Array.prototype.forEach.call(document.querySelectorAll("table.data-table"), function (table) {
-        var titres = Array.prototype.map.call(table.querySelectorAll("thead th"), function (th) { return th.textContent.trim(); });
-        Array.prototype.forEach.call(table.querySelectorAll("tbody tr"), function (ligne, i) {
-            ligne.style.setProperty("--i", i);
-            var col = 0;
-            Array.prototype.forEach.call(ligne.children, function (cellule) {
-                if (cellule.colSpan > 1) { col += cellule.colSpan; return; }
-                var titre = titres[col];
-                col += 1;
-                if (!cellule.textContent.trim() && !cellule.children.length) { cellule.classList.add("cellule-vide"); return; }
-                if (titre) { cellule.setAttribute("data-label", titre); }
-                var boite = document.createElement("span");
-                boite.className = "cellule-valeur";
-                while (cellule.firstChild) { boite.appendChild(cellule.firstChild); }
-                cellule.appendChild(boite);
-            });
-        });
-        table.classList.add("table-cartes");
-    });
-
-    // Chiffres qui comptent jusqu'à leur valeur finale à l'affichage (indicateurs, jauge,
-    // étapes du parcours...). Ignoré si le visiteur préfère moins d'animations.
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        Array.prototype.forEach.call(document.querySelectorAll("[data-compte]"), function (el) {
-            var fin = parseFloat(el.getAttribute("data-compte"));
-            if (isNaN(fin)) { return; }
-            var decimales = parseInt(el.getAttribute("data-decimales") || "0", 10);
-            var suffixe = el.getAttribute("data-suffixe") || "";
-            var depart = null, duree = 900;
-            function formater(v) {
-                var s = decimales ? v.toFixed(decimales).replace(".", ",") : String(Math.round(v));
-                return s + suffixe;
-            }
-            function etape(t) {
-                if (depart === null) { depart = t; }
-                var p = Math.min(1, (t - depart) / duree);
-                var ease = 1 - Math.pow(1 - p, 3);
-                el.textContent = formater(fin * ease);
-                if (p < 1) { requestAnimationFrame(etape); } else { el.textContent = formater(fin); }
-            }
-            requestAnimationFrame(etape);
-        });
-    }
-})();
-</script>
+{% if user.is_authenticated %}{% include "partials/_intro.html" with intro_nom=user.get_username %}{% endif %}
 </body>
 </html>

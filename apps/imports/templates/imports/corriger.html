@@ -1,21 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Corriger la soumission #{{ soumission.kobo_submission_id }} &ndash; PDCED Skills{% endblock %}
 {% block content %}
-<div class="hero">
-    <div>
-        <a href="{% url 'imports:detail' soumission.pk %}" class="retour-lien">&larr; Retour à la soumission</a>
-        <h1>Corriger la soumission</h1>
-        <p>{{ soumission.get_type_formulaire_display }} &middot; {{ soumission.personne_concernee }}. Les données reçues de Kobo sont conservées telles quelles ; vos corrections sont enregistrées à part et ce sont elles qui seront intégrées à la validation.</p>
+<a href="{% url 'imports:detail' soumission.pk %}" class="retour-lien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Retour à la soumission</a>
+<header class="page-head">
+    <div class="page-head-main">
+        <span class="page-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+        <div>
+            <span class="eyebrow">{{ soumission.get_type_formulaire_display }} &middot; {{ soumission.personne_concernee }}</span>
+            <h1>Corriger la soumission</h1>
+            <p class="page-lead">Les données reçues de Kobo sont conservées telles quelles ; vos corrections sont enregistrées à part et ce sont elles qui seront intégrées à la validation.</p>
+        </div>
     </div>
-</div>
+</header>
 
-<form method="post" novalidate>
+<form method="post" novalidate class="form-sections">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="form-alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
     {% for titre, champs in form.sections %}
-    <div class="panel form-panel" style="--accent: var(--c1-blue)">
-        <h3>{{ titre }}</h3>
-        <div class="crud-form">
+    <div class="panel form-panel">
+        <div class="form-panel-head"><span class="form-panel-num">{{ forloop.counter }}</span><h3>{{ titre }}</h3></div>
+        <div class="crud-form form-panel-body">
             {% for champ in champs %}
                 {% if champ.field.widget.allow_multiple_selected %}
                 <div class="champ-multiple">
@@ -31,7 +35,7 @@
     </div>
     {% endfor %}
     <div class="form-actions form-actions-page">
-        <button type="submit" class="primary-button">Enregistrer les corrections</button>
+        <button type="submit" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Enregistrer les corrections</button>
         <a href="{% url 'imports:detail' soumission.pk %}" class="secondary-button">Annuler</a>
     </div>
 </form>

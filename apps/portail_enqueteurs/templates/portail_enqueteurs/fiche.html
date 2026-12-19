@@ -2,11 +2,16 @@
 {% block title %}{{ titre }} &ndash; PDCED Skills{% endblock %}
 {% block content %}
 <div class="form-page fiche-page">
-    <a href="{{ retour_url }}" class="fiche-retour">&larr; Retour à l'accueil</a>
-    <div class="panel form-panel fiche-vague1" style="--accent: var(--c1-blue)">
-        <h3>{{ titre }}</h3>
+    <a href="{{ retour_url }}" class="fiche-retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Retour à l'accueil</a>
+    <div class="panel fiche-vague1">
+        <div class="fiche-entete">
+            <span class="fiche-entete-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg></span>
+            <div>
+                <h3>{{ titre }}</h3>
+                <span class="fiche-etape-compteur"></span>
+            </div>
+        </div>
         <div class="fiche-progression">
-            <span class="fiche-etape-compteur"></span>
             <div class="fiche-barre"><div class="fiche-barre-remplie"></div></div>
         </div>
         {% if form.non_field_errors %}
@@ -261,9 +266,9 @@
         </form>
 
         <div class="fiche-nav">
-            <button type="button" class="secondary-button" id="fiche-precedent">&larr; Précédent</button>
-            <button type="button" class="primary-button" id="fiche-suivant">Suivant &rarr;</button>
-            <button type="submit" form="fiche-form" class="primary-button" id="fiche-envoyer" hidden>Envoyer la fiche</button>
+            <button type="button" class="secondary-button" id="fiche-precedent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>Précédent</button>
+            <button type="button" class="primary-button" id="fiche-suivant">Suivant<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button type="submit" form="fiche-form" class="primary-button fiche-bouton-envoyer bouton-envoi" id="fiche-envoyer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Envoyer la fiche</button>
         </div>
     </div>
 </div>

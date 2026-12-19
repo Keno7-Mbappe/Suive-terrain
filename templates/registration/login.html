@@ -1,25 +1,52 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Connexion &ndash; PDCED Skills{% endblock %}
 {% block body_class %}page-connexion{% endblock %}
 {% block content %}
-<div class="login-wrapper">
-    <div class="login-brand">
-        <span class="login-logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 20v-6M12 20V9M18 20V4"/></svg></span>
-        <strong>PDCED &ndash; Skills</strong>
+<div class="auth">
+    {% include "partials/_auth_visuel.html" %}
+    <div class="login-wrapper">
+        <div class="auth-carte">
+            <img src="{% static 'img/brand/skills.png' %}" alt="Skills projet" class="auth-logo-mobile" width="680" height="207">
+            <span class="auth-badge"><i></i>Espace institutions</span>
+            <h1>Connexion</h1>
+            <p class="auth-sous-titre">Accès réservé aux équipes DGFP, INAP, ANEFIP et à la coordination du projet.</p>
+            {% if form.errors %}
+            <div class="form-alert">Identifiants incorrects. Vérifiez l'utilisateur et le mot de passe.</div>
+            {% endif %}
+            <form method="post" class="auth-form" data-intro-apres>
+                {% csrf_token %}
+                <div class="champ-icone">
+                    <label for="id_username">Utilisateur</label>
+                    <div class="champ-icone-boite">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                        <input type="text" name="username" id="id_username" required autofocus autocomplete="username" autocapitalize="none" value="{{ form.username.value|default:'' }}">
+                    </div>
+                </div>
+                <div class="champ-icone">
+                    <label for="id_password">Mot de passe</label>
+                    <div class="champ-icone-boite">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>
+                        <input type="password" name="password" id="id_password" required autocomplete="current-password">
+                        <button type="button" class="voir-mdp" data-voir-mdp="id_password" aria-label="Afficher le mot de passe">
+                            <svg class="oeil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="oeil-barre" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <input type="hidden" name="next" value="{{ next }}">
+                <button type="submit" class="primary-button auth-bouton bouton-envoi">
+                    Se connecter
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+            </form>
+            <div class="auth-separateur"><span>ou</span></div>
+            <a href="{% url 'dashboard:public' %}" class="secondary-button auth-bouton">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                Voir les résultats publics
+            </a>
+            <p class="auth-pied">Connexion sécurisée · données personnelles protégées</p>
+        </div>
     </div>
-    <h1>Connexion</h1>
-    {% if form.errors %}
-    <div class="form-alert">Identifiants incorrects.</div>
-    {% endif %}
-    <form method="post">
-        {% csrf_token %}
-        <label for="id_username">Utilisateur</label>
-        <input type="text" name="username" id="id_username" required autofocus>
-        <label for="id_password">Mot de passe</label>
-        <input type="password" name="password" id="id_password" required>
-        <input type="hidden" name="next" value="{{ next }}">
-        <button type="submit">Se connecter</button>
-    </form>
-    <p class="login-retour"><a href="{% url 'dashboard:public' %}">&larr; Voir les résultats publics</a></p>
 </div>
 {% endblock %}
