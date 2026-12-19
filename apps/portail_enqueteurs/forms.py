@@ -22,9 +22,10 @@ SITUATIONS_SANS_EMPLOI = ("recherche", "etudes", "inactif")
 
 # Choix proposés par le formulaire vague1 : sans "etudes" ("En études ou en
 # nouvelle formation"), retiré de la liste des réponses à la demande du
-# 17/12/2026 - le code reste dans SITUATIONS_ACTUELLES pour ne pas casser
-# l'affichage des réponses déjà enregistrées avec ce code.
-SITUATIONS_VAGUE1 = [choix for choix in SITUATIONS_ACTUELLES if choix[0] != "etudes"]
+# 17/12/2026, ni "formation" ("Reparti en formation"), retiré à la demande du
+# 19/12/2026 - les deux codes restent dans SITUATIONS_ACTUELLES pour ne pas
+# casser l'affichage des réponses déjà enregistrées avec ces codes.
+SITUATIONS_VAGUE1 = [choix for choix in SITUATIONS_ACTUELLES if choix[0] not in ("etudes", "formation")]
 
 
 class FicheSuiviVague1Form(forms.Form):
