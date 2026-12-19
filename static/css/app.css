@@ -920,6 +920,208 @@ details.panel[open] > summary::after { transform: rotate(-135deg); }
 .row-c-public > :nth-child(4), .row-c-public > :nth-child(5) { grid-column: span 1; }
 @media (min-width: 1281px) { .row-c-public { grid-template-columns: repeat(6, minmax(0, 1fr)); } .row-c-public > * { grid-column: span 2; } .row-c-public > :nth-child(4), .row-c-public > :nth-child(5) { grid-column: span 3; } }
 
+/* --- tableau de bord (.vue-ecran) : tient entièrement sur un écran, sans défilement, à
+   partir de 1280x800 ; en dessous, il redevient une grille classique qui défile. --- */
+@media (min-width: 1280px) and (min-height: 800px) {
+    body.vue-ecran .app, body.vue-ecran .app-main { height: 100vh; height: 100dvh; }
+    body.vue-ecran .app-main { overflow: hidden; }
+    body.vue-ecran .app-footer { display: none; }
+    body.vue-ecran .page { flex: 1; min-height: 0; padding-top: 6px; padding-bottom: 10px; display: flex; flex-direction: column; overflow: hidden; }
+    body.vue-ecran:not(.apercu-ecran) .dash { flex: 1; min-height: 0; display: grid; gap: 8px; grid-template-rows: auto auto auto minmax(0, 1fr) minmax(0, 1fr); }
+
+    /* en-tête */
+    body.vue-ecran:not(.apercu-ecran) .dash .page-head { margin: 0; gap: 10px 20px; }
+    body.vue-ecran:not(.apercu-ecran) .dash .page-icone { width: 38px; height: 38px; border-radius: 12px; }
+    body.vue-ecran:not(.apercu-ecran) .dash .page-icone svg { width: 18px; height: 18px; }
+    body.vue-ecran:not(.apercu-ecran) .dash .eyebrow { margin-bottom: 2px; font-size: 10px; }
+    body.vue-ecran:not(.apercu-ecran) .dash .page-head h1 { font-size: 21px; }
+    body.vue-ecran:not(.apercu-ecran) .dash .page-lead { margin-top: 2px; font-size: 12px; }
+    body.vue-ecran:not(.apercu-ecran) .dash .pastille-direct { height: 28px; font-size: 11px; }
+
+    /* filtres */
+    body.vue-ecran:not(.apercu-ecran) .filtres-dash { padding: 7px 12px; gap: 6px 12px; }
+    body.vue-ecran:not(.apercu-ecran) .filtres-dash-titre { height: 30px; font-size: 11.5px; }
+    body.vue-ecran:not(.apercu-ecran) .filter-field label { font-size: 9px; }
+    body.vue-ecran:not(.apercu-ecran) .filter-field select, body.vue-ecran:not(.apercu-ecran) .filter-field input { height: 30px; padding: 0 10px; font-size: 12px; }
+    body.vue-ecran:not(.apercu-ecran) .filtres-plus { position: relative; }
+    body.vue-ecran:not(.apercu-ecran) .filtres-plus > .filters {
+        position: absolute; top: calc(100% + 8px); left: 0; z-index: 40; width: min(640px, 90vw); margin-top: 0;
+        padding: 14px; border-top: none; border-radius: var(--radius-lg); background: var(--surface);
+        border: 1px solid var(--border); box-shadow: var(--shadow-md);
+    }
+
+    /* indicateurs clés */
+    body.vue-ecran:not(.apercu-ecran) .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi { padding: 9px 11px 8px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi-icon { width: 26px; height: 26px; border-radius: 8px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi-icon svg { width: 13px; height: 13px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi-label { font-size: 11px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi-value { margin-top: 4px; font-size: clamp(17px, 1.3vw, 23px); }
+    body.vue-ecran:not(.apercu-ecran) .kpi-bottom { margin-top: 5px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi-sub { font-size: 10px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi-jauge { margin-top: 6px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi .duo { margin-top: 6px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi .duo > div { padding: 4px 6px; }
+    body.vue-ecran:not(.apercu-ecran) .kpi .duo strong { font-size: 14px; }
+
+    /* rangées de cartes : 1 fr chacune, sur une seule rangée */
+    body.vue-ecran:not(.apercu-ecran) .row-b, body.vue-ecran:not(.apercu-ecran) .row-c { gap: 8px; }
+    body.vue-ecran:not(.apercu-ecran) .row-c { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    /* vue publique : 5 cartes de récap, en une seule rangée (pas le 3+2 par défaut) */
+    body.vue-ecran:not(.apercu-ecran) .row-c-public { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    body.vue-ecran:not(.apercu-ecran) .row-c-public > *,
+    body.vue-ecran:not(.apercu-ecran) .row-c-public > :nth-child(4),
+    body.vue-ecran:not(.apercu-ecran) .row-c-public > :nth-child(5) { grid-column: span 1; }
+    body.vue-ecran:not(.apercu-ecran) .row-b .card, body.vue-ecran:not(.apercu-ecran) .row-c .card { min-height: 0; padding: 9px 12px; }
+    body.vue-ecran:not(.apercu-ecran) .card-head { margin-bottom: 5px; }
+    body.vue-ecran:not(.apercu-ecran) .card-icon { width: 26px; height: 26px; }
+    body.vue-ecran:not(.apercu-ecran) .card-icon svg { width: 13px; height: 13px; }
+    body.vue-ecran:not(.apercu-ecran) .card-title { font-size: 12.5px; }
+    body.vue-ecran:not(.apercu-ecran) .card-sub { font-size: 10.5px; }
+
+    /* parcours (entonnoir) */
+    body.vue-ecran:not(.apercu-ecran) .step-label { font-size: 10px; }
+    body.vue-ecran:not(.apercu-ecran) .step-value { margin: 2px 0 4px; font-size: 18px; }
+    body.vue-ecran:not(.apercu-ecran) .step-conv { min-height: 16px; }
+    body.vue-ecran:not(.apercu-ecran) .step-zone { min-height: 36px; margin-top: 4px; }
+
+    /* courbe d'évolution + jauge de satisfaction */
+    body.vue-ecran:not(.apercu-ecran) .chart-box { min-height: 70px; }
+    body.vue-ecran:not(.apercu-ecran) .gauge { flex: 1 1 auto; height: auto; min-height: 56px; max-height: none; margin-bottom: 0; }
+    body.vue-ecran:not(.apercu-ecran) .gauge-centre strong { font-size: 22px; }
+    body.vue-ecran:not(.apercu-ecran) .gauge-centre span { font-size: 12px; }
+    body.vue-ecran:not(.apercu-ecran) .gauge-centre small { font-size: 10px; }
+
+    body.vue-ecran:not(.apercu-ecran) .duo { margin: 5px 0; }
+    body.vue-ecran:not(.apercu-ecran) .duo > div { padding: 4px 8px; }
+    body.vue-ecran:not(.apercu-ecran) .duo strong { font-size: 14px; }
+    body.vue-ecran:not(.apercu-ecran) .notes { gap: 4px; }
+    body.vue-ecran:not(.apercu-ecran) .notes li { font-size: 10.5px; }
+
+    /* régions / domaines (barres horizontales) */
+    body.vue-ecran:not(.apercu-ecran) .barres { gap: 5px; }
+    body.vue-ecran:not(.apercu-ecran) .barres .ligne { font-size: 10.5px; }
+    body.vue-ecran:not(.apercu-ecran) .piste { height: 5px; margin-top: 3px; }
+
+    /* anneau institutions */
+    body.vue-ecran:not(.apercu-ecran) .donut { min-height: 50px; }
+    body.vue-ecran:not(.apercu-ecran) .donut-centre strong { font-size: 15px; }
+    body.vue-ecran:not(.apercu-ecran) .donut-centre small { font-size: 9px; }
+    body.vue-ecran:not(.apercu-ecran) .legende-liste { margin-top: 4px; gap: 1px; }
+    body.vue-ecran:not(.apercu-ecran) .legende-liste li { font-size: 10px; padding: 1px 4px; }
+
+    /* sexe et âge */
+    body.vue-ecran:not(.apercu-ecran) .repartition-sexe { margin-bottom: 6px; }
+    body.vue-ecran:not(.apercu-ecran) .repartition-sexe .ligne { margin-bottom: 4px; font-size: 10.5px; }
+    body.vue-ecran:not(.apercu-ecran) .scinde { height: 8px; }
+    body.vue-ecran:not(.apercu-ecran) .ages { min-height: 42px; gap: 4px; }
+    body.vue-ecran:not(.apercu-ecran) .age { font-size: 9.5px; }
+    body.vue-ecran:not(.apercu-ecran) .age b { font-size: 10.5px; }
+    body.vue-ecran:not(.apercu-ecran) .age-zone { min-height: 0; margin: 3px 0; }
+
+    /* situations */
+    body.vue-ecran:not(.apercu-ecran) .segments { height: 26px; margin-bottom: 4px; }
+    body.vue-ecran:not(.apercu-ecran) .legende-liste.etale li { font-size: 10px; }
+
+    /* qualité des données */
+    body.vue-ecran:not(.apercu-ecran) .meter { margin-bottom: 7px; }
+    body.vue-ecran:not(.apercu-ecran) .meter-top { margin-bottom: 3px; font-size: 10.5px; }
+    body.vue-ecran:not(.apercu-ecran) .mini-stats { margin-top: 4px; gap: 5px; }
+    body.vue-ecran:not(.apercu-ecran) .mini-stats strong { font-size: 15px; }
+    body.vue-ecran:not(.apercu-ecran) .mini-stats span { font-size: 9.5px; }
+
+    /* états vides */
+    body.vue-ecran:not(.apercu-ecran) .vide { padding: 6px 8px; font-size: 11px; }
+    body.vue-ecran:not(.apercu-ecran) .vide strong { font-size: 12px; }
+    body.vue-ecran:not(.apercu-ecran) .vide-icone { width: 32px; height: 32px; margin-bottom: 2px; }
+    body.vue-ecran:not(.apercu-ecran) .vide-icone svg { width: 16px; height: 16px; }
+}
+
+/* --- vue d'ensemble (.apercu-ecran) : la page d'accueil connectée tient elle aussi sur un
+   seul écran, sans défilement, selon les mêmes règles que le tableau de bord. --- */
+@media (min-width: 1280px) and (min-height: 800px) {
+    body.apercu-ecran .page {
+        display: grid; gap: 8px;
+        grid-template-rows: auto auto auto minmax(0, 1.5fr) auto minmax(0, 1fr) auto;
+    }
+
+    body.apercu-ecran .hero-projet { margin-top: 0; padding: 12px 20px; gap: 14px; }
+    body.apercu-ecran .hero-eyebrow { padding: 4px 10px; font-size: 10px; }
+    body.apercu-ecran .hero-projet h1 { margin-top: 6px; font-size: 21px; }
+    body.apercu-ecran .hero-projet p { margin-top: 4px; font-size: 12px; }
+    body.apercu-ecran .hero-logos { margin-top: 8px; gap: 8px; }
+    body.apercu-ecran .hero-logo { height: 32px; padding: 4px 8px; }
+    body.apercu-ecran .hero-logo img { height: 24px; }
+    body.apercu-ecran .hero-logo-skills img { height: 20px; }
+    body.apercu-ecran .hero-logo-large img { height: 17px; }
+    body.apercu-ecran .hero-anneau { width: 76px; }
+    body.apercu-ecran .hero-anneau-centre strong { font-size: 19px; }
+    body.apercu-ecran .hero-anneau-centre span { font-size: 9px; margin-top: 1px; }
+
+    body.apercu-ecran .kpibar { margin-top: 0; gap: 8px; }
+    body.apercu-ecran .kpibar-item { padding: 7px 9px; gap: 7px; }
+    body.apercu-ecran .kpibar-icone { width: 26px; height: 26px; border-radius: 8px; }
+    body.apercu-ecran .kpibar-icone svg { width: 13px; height: 13px; }
+    body.apercu-ecran .kpibar-texte small { font-size: 9px; }
+    body.apercu-ecran .kpibar-texte strong { font-size: 15px; margin-top: 1px; }
+
+    body.apercu-ecran .section-titre { margin: 0; align-items: center; }
+    body.apercu-ecran .section-titre h2 { font-size: 13px; }
+    body.apercu-ecran .section-titre p { font-size: 10px; }
+
+    body.apercu-ecran .inst-grille, body.apercu-ecran .recap-grille {
+        gap: 8px; min-height: 0; height: 100%; grid-template-rows: minmax(0, 1fr);
+    }
+    body.apercu-ecran .inst-carte, body.apercu-ecran .recap-carte { min-height: 0; overflow: hidden auto; }
+    body.apercu-ecran .inst-carte { padding: 0 12px 3px; }
+    body.apercu-ecran .inst-tete { margin: 0 -12px 5px; padding: 7px 12px 5px; gap: 6px; }
+    body.apercu-ecran .inst-icone { width: 26px; height: 26px; border-radius: 9px; }
+    body.apercu-ecran .inst-icone svg { width: 13px; height: 13px; }
+    body.apercu-ecran .inst-nom h3 { font-size: 13px; }
+    body.apercu-ecran .inst-nom span { font-size: 9px; }
+    body.apercu-ecran .inst-anneau { width: 34px; height: 34px; }
+    body.apercu-ecran .inst-anneau b { font-size: 9.5px; }
+    body.apercu-ecran .inst-anneau b small { font-size: 7px; }
+    body.apercu-ecran .apercu-trio { gap: 4px; }
+    body.apercu-ecran .apercu-trio > div { padding: 3px 5px; }
+    body.apercu-ecran .apercu-trio span { font-size: 7.5px; }
+    body.apercu-ecran .apercu-trio strong { font-size: 12px; }
+    body.apercu-ecran .inst-barre { margin-top: 4px; height: 4px; }
+    body.apercu-ecran .apercu-section-titre { margin: 3px 0 3px; padding-top: 4px; font-size: 8px; }
+    body.apercu-ecran .apercu-section-titre svg { width: 9px; height: 9px; }
+    body.apercu-ecran .inst-carte .duo { margin: 0; }
+    body.apercu-ecran .inst-carte .duo > div { padding: 2px 6px; }
+    body.apercu-ecran .inst-carte .duo strong { font-size: 11px; }
+    body.apercu-ecran .inst-carte .duo span { font-size: 7.5px; }
+    body.apercu-ecran .apercu-donut-ligne { gap: 6px; }
+    body.apercu-ecran .apercu-donut { width: 38px; height: 38px; }
+    body.apercu-ecran .apercu-donut::before { inset: 6px; }
+    body.apercu-ecran .apercu-donut-total { font-size: 9.5px; }
+    body.apercu-ecran .apercu-donut-ligne .legende-liste { gap: 0; }
+    body.apercu-ecran .apercu-donut-ligne .legende-liste li { font-size: 8px; padding: 0 2px; }
+    body.apercu-ecran .publics .meter { margin-bottom: 2px; }
+    body.apercu-ecran .publics .meter-top { font-size: 8px; margin-bottom: 1px; }
+    body.apercu-ecran .publics .meter-track { height: 4px; }
+
+    body.apercu-ecran .recap-carte { padding: 9px 12px; }
+    body.apercu-ecran .recap-tete { gap: 8px; }
+    body.apercu-ecran .recap-icone { width: 26px; height: 26px; border-radius: 9px; }
+    body.apercu-ecran .recap-icone svg { width: 13px; height: 13px; }
+    body.apercu-ecran .recap-tete h3 { font-size: 12px; }
+    body.apercu-ecran .recap-tete p { font-size: 9px; }
+    body.apercu-ecran .recap-chiffre { margin: 6px 0 5px; }
+    body.apercu-ecran .recap-chiffre strong { font-size: 24px; }
+    body.apercu-ecran .recap-taux { font-size: 13px; }
+    body.apercu-ecran .recap-taux small { font-size: 8.5px; }
+    body.apercu-ecran .recap-barre { height: 5px; }
+    body.apercu-ecran .apercu-recap-detail { margin-top: 5px; }
+    body.apercu-ecran .apercu-recap-detail li { padding: 2px 0; font-size: 10px; }
+
+    body.apercu-ecran .aide { margin-top: 0; }
+    body.apercu-ecran .aide summary { padding: 7px 14px; font-size: 11px; gap: 8px; }
+    body.apercu-ecran .aide-icone { width: 18px; height: 18px; font-size: 10px; }
+}
+
 /* légende des couleurs d'institution */
 .legende-inst { display: flex; gap: 14px; list-style: none; margin: 14px 0 0; padding: 12px 0 0; flex-wrap: wrap; justify-content: center; border-top: 1px dashed var(--border); }
 .legende-inst li { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 650; color: var(--ink-muted); }
