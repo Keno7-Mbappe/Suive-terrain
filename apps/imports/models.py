@@ -78,3 +78,9 @@ class KoboSoumission(models.Model):
         identifiant = donnees.get(self.cle_personne) or "—"
         nom = donnees.get("selection/nom_prenom") if self.type_formulaire in ("suivi", "vague1") else ""
         return f"{identifiant} · {nom}" if nom else identifiant
+
+    @property
+    def enqueteur(self):
+        """Enquêteur ayant soumis ce questionnaire (vide pour les formulaires qui n'ont pas ce champ,
+        comme "satisfaction_institution")."""
+        return self.donnees_effectives.get("enqueteur") or ""

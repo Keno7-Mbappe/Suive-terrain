@@ -44,12 +44,21 @@
                 {% endfor %}
             </select>
         </div>
+        <div class="filter-field">
+            <label for="enqueteur">Enquêteur</label>
+            <select name="enqueteur" id="enqueteur" onchange="this.form.submit()">
+                <option value="">Tous les enquêteurs</option>
+                {% for nom in enqueteurs %}
+                <option value="{{ nom }}" {% if filtre_enqueteur == nom %}selected{% endif %}>{{ nom }}</option>
+                {% endfor %}
+            </select>
+        </div>
     </form>
 </div>
     <div class="table-scroll">
     <table class="data-table">
         <thead>
-            <tr><th>Formulaire</th><th>Personne concernée</th><th>Institution</th><th>Statut</th><th>Reçu le</th><th>Traité</th><th></th></tr>
+            <tr><th>Formulaire</th><th>Personne concernée</th><th>Institution</th><th>Enquêteur</th><th>Statut</th><th>Reçu le</th><th>Traité</th><th></th></tr>
         </thead>
         <tbody>
             {% for s in soumissions %}
@@ -57,6 +66,7 @@
                 <td>{{ s.get_type_formulaire_display }}</td>
                 <td>{{ s.personne_concernee }}</td>
                 <td>{% if s.institution %}<span class="badge badge-institution" data-institution="{{ s.institution.type }}">{{ s.institution }}</span>{% else %}<span class="muet">—</span>{% endif %}</td>
+                <td>{{ s.enqueteur|default:"—" }}</td>
                 <td>
                     {% if s.statut == "integre" %}<span class="badge badge-good">Intégré</span>
                     {% elif s.statut == "erreur" %}<span class="badge badge-critical">Erreur</span>
@@ -80,16 +90,16 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="7" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><strong>Aucune soumission pour l'instant</strong><p>Cliquez sur « Actualiser depuis Kobo » pour rapatrier les derniers questionnaires.</p></div></td></tr>
+            <tr><td colspan="8" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span><strong>Aucune soumission pour l'instant</strong><p>Cliquez sur « Actualiser depuis Kobo » pour rapatrier les derniers questionnaires.</p></div></td></tr>
             {% endfor %}
         </tbody>
     </table>
     </div>
     {% if is_paginated %}
     <div class="pagination">
-        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&statut={{ filtre_statut }}&type={{ filtre_type }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Précédent</a>{% endif %}
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&statut={{ filtre_statut }}&type={{ filtre_type }}&enqueteur={{ filtre_enqueteur }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Précédent</a>{% endif %}
         <span>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&statut={{ filtre_statut }}&type={{ filtre_type }}">Suivant<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>{% endif %}
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&statut={{ filtre_statut }}&type={{ filtre_type }}&enqueteur={{ filtre_enqueteur }}">Suivant<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>{% endif %}
     </div>
     {% endif %}
 </div>

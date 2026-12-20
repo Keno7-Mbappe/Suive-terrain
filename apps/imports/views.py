@@ -58,10 +58,13 @@ class SoumissionListView(SoumissionScopeeMixin, ListView):
         queryset = super().get_queryset()
         self.filtre_statut = self.request.GET.get("statut", "")
         self.filtre_type = self.request.GET.get("type", "")
+        self.filtre_enqueteur = self.request.GET.get("enqueteur", "")
         if self.filtre_statut:
             queryset = queryset.filter(statut=self.filtre_statut)
         if self.filtre_type:
             queryset = queryset.filter(type_formulaire=self.filtre_type)
+        if self.filtre_enqueteur:
+            queryset = queryset.filter(donnees_brutes__enqueteur=self.filtre_enqueteur)
         return queryset
 
     def get_context_data(self, **kwargs):
@@ -71,6 +74,14 @@ class SoumissionListView(SoumissionScopeeMixin, ListView):
         context["types_formulaire"] = TYPES_FORMULAIRE
         context["filtre_statut"] = self.filtre_statut
         context["filtre_type"] = self.filtre_type
+        context["filtre_enqueteur"] = self.filtre_enqueteur
+        context["enqueteurs"] = (
+            toutes.exclude(donnees_brutes__enqueteur__isnull=True)
+            .exclude(donnees_brutes__enqueteur="")
+            .order_by("donnees_brutes__enqueteur")
+            .values_list("donnees_brutes__enqueteur", flat=True)
+            .distinct()
+        )
         context["nb_total"] = toutes.count()
         context["nb_nouveau"] = toutes.filter(statut="nouveau").count()
         context["nb_erreur"] = toutes.filter(statut="erreur").count()
