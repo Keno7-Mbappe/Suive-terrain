@@ -70,6 +70,15 @@ class SoumissionListView(SoumissionScopeeMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         toutes = super().get_queryset()
+
+        # Chiffres clés : reflètent les filtres Formulaire/Enquêteur (mais pas Statut,
+        # puisque ces 4 chiffres sont justement une répartition par statut).
+        portee = toutes
+        if self.filtre_type:
+            portee = portee.filter(type_formulaire=self.filtre_type)
+        if self.filtre_enqueteur:
+            portee = portee.filter(donnees_brutes__enqueteur=self.filtre_enqueteur)
+
         context["statuts"] = STATUTS_TRAITEMENT
         context["types_formulaire"] = TYPES_FORMULAIRE
         context["filtre_statut"] = self.filtre_statut
@@ -82,10 +91,10 @@ class SoumissionListView(SoumissionScopeeMixin, ListView):
             .values_list("donnees_brutes__enqueteur", flat=True)
             .distinct()
         )
-        context["nb_total"] = toutes.count()
-        context["nb_nouveau"] = toutes.filter(statut="nouveau").count()
-        context["nb_erreur"] = toutes.filter(statut="erreur").count()
-        context["nb_integre"] = toutes.filter(statut="integre").count()
+        context["nb_total"] = portee.count()
+        context["nb_nouveau"] = portee.filter(statut="nouveau").count()
+        context["nb_erreur"] = portee.filter(statut="erreur").count()
+        context["nb_integre"] = portee.filter(statut="integre").count()
         return context
 
 
