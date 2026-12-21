@@ -84,3 +84,29 @@ class KoboSoumission(models.Model):
         """Enquêteur ayant soumis ce questionnaire (vide pour les formulaires qui n'ont pas ce champ,
         comme "satisfaction_institution")."""
         return self.donnees_effectives.get("enqueteur") or ""
+
+
+class SuppressionSoumission(models.Model):
+    """Trace minimale d'une suppression de KoboSoumission (cf. SoumissionSupprimerView) :
+    un DELETE ne laisse sinon aucune trace, rendant impossible de compter plus tard
+    combien de soumissions d'un enquêteur ont été supprimées. Ne rejoue aucune des
+    données supprimées, seulement de quoi les compter."""
+
+    type_formulaire = models.CharField("Type de formulaire", max_length=30, choices=TYPES_FORMULAIRE)
+    kobo_submission_id = models.CharField("Identifiant de soumission Kobo", max_length=50, blank=True)
+    enqueteur = models.CharField("Enquêteur", max_length=150, blank=True)
+    institution = models.ForeignKey(
+        "referentiels.Institution", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    supprime_le = models.DateTimeField("Supprimée le", auto_now_add=True)
+    supprime_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+
+    class Meta:
+        verbose_name = "Suppression de soumission Kobo"
+        verbose_name_plural = "Suppressions de soumissions Kobo"
+        ordering = ["-supprime_le"]
+
+    def __str__(self):
+        return f"{self.get_type_formulaire_display()} #{self.kobo_submission_id} ({self.enqueteur or '—'})"

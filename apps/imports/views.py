@@ -1,20 +1,28 @@
 import logging
 
+import openpyxl
 from django.contrib import messages
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
-from django.views.generic import ListView
+from django.views.generic import ListView, TemplateView
 
 from apps.beneficiaires.models import Beneficiaire
 from apps.comptes.mixins import RoleRequiredMixin
 
 from .forms import SoumissionCorrectionForm
-from .models import STATUTS_TRAITEMENT, TYPES_FORMULAIRE, KoboSoumission
+from .models import STATUTS_TRAITEMENT, TYPES_FORMULAIRE, KoboSoumission, SuppressionSoumission
 from .schemas import RAPPEL_SUIVI, lignes_lisibles
-from .services import controler_soumission, supprimer_soumission_kobo, synchroniser_tout, traiter_soumission
+from .services import (
+    activite_enqueteurs,
+    controler_soumission,
+    supprimer_soumission_kobo,
+    synchroniser_tout,
+    traiter_soumission,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -186,6 +194,13 @@ class SoumissionSupprimerView(SoumissionScopeeMixin, View):
             "insertion": soumission.insertions_creees.count(),
             "satisfaction institutionnelle": soumission.satisfactions_institution_creees.count(),
         }
+        # Capturé avant le delete() : sert uniquement à la rubrique "Activité enquêteurs"
+        # (combien de ses soumissions ont été supprimées) - un DELETE ne laisse sinon
+        # aucune trace, cf. SuppressionSoumission.
+        trace = SuppressionSoumission(
+            type_formulaire=soumission.type_formulaire, kobo_submission_id=soumission.kobo_submission_id,
+            enqueteur=soumission.enqueteur, institution=soumission.institution, supprime_par=request.user,
+        )
         try:
             supprimer_soumission_kobo(soumission.type_formulaire, soumission.kobo_submission_id)
         except Exception:
@@ -199,6 +214,7 @@ class SoumissionSupprimerView(SoumissionScopeeMixin, View):
                 "elle pourrait réapparaître à la prochaine synchronisation.",
             )
         soumission.delete()
+        trace.save()
         libelles = [nom for nom, n in creees.items() if n]
         if libelles:
             messages.success(
@@ -226,6 +242,53 @@ class SoumissionMarquerDoublonView(SoumissionScopeeMixin, View):
         soumission.save(update_fields=["statut", "erreur", "traite_le", "traite_par"])
         messages.success(request, f"Soumission {soumission.kobo_submission_id} écartée.")
         return self.rediriger_apres_action(reverse("imports:liste"))
+
+
+class ActiviteEnqueteurView(SoumissionScopeeMixin, TemplateView):
+    """Pour chaque enquêteur (vague1) : combien de fiches soumises/validées/en
+    erreur/corrigées/supprimées, la répartition des contacts, et où en est sa
+    liste de bénéficiaires assignés."""
+
+    template_name = "imports/activite_enqueteurs.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["lignes"] = activite_enqueteurs(self._filtre_institution())
+        return context
+
+
+class ActiviteEnqueteurExportView(SoumissionScopeeMixin, View):
+    """Même tableau que ActiviteEnqueteurView, en téléchargement Excel."""
+
+    ENTETES = [
+        "Enquêteur", "Soumissions", "Validées", "En erreur", "Modifiées", "Supprimées",
+        "Joints", "Injoignables", "Numéros erronés", "Refus",
+        "Bénéficiaires assignés", "Bénéficiaires restants",
+    ]
+    CLES = [
+        "enqueteur", "total_soumis", "validees", "en_erreur", "modifiees", "supprimees",
+        "joints", "injoignables", "numeros_errones", "refus",
+        "beneficiaires_assignes", "beneficiaires_restants",
+    ]
+
+    def get(self, request):
+        classeur = openpyxl.Workbook()
+        feuille = classeur.active
+        feuille.title = "Activité enquêteurs"
+        feuille.append(self.ENTETES)
+        for ligne in activite_enqueteurs(self._filtre_institution()):
+            feuille.append([ligne[cle] for cle in self.CLES])
+        for colonne in feuille.columns:
+            largeur = max(len(str(cellule.value)) for cellule in colonne)
+            feuille.column_dimensions[colonne[0].column_letter].width = largeur + 2
+
+        reponse = HttpResponse(
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        horodatage = timezone.now().strftime("%Y-%m-%d_%Hh%M")
+        reponse["Content-Disposition"] = f'attachment; filename="activite_enqueteurs_{horodatage}.xlsx"'
+        classeur.save(reponse)
+        return reponse
 
 
 # Conservé sous ce nom : « Réessayer » est le même geste que « Valider » pour une soumission en erreur.

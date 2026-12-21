@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.beneficiaires.models import Beneficiaire
+from apps.imports.models import KoboSoumission
 from apps.referentiels.models import Institution
 
 from .forms import FicheSuiviVague1Form
@@ -89,6 +90,25 @@ class NouvelleFicheVague1Tests(TestCase):
         reponse = self.client.get(reverse("portail_enqueteurs:nouvelle_fiche"))
         self.assertContains(reponse, "Amina")
         self.assertNotContains(reponse, "Houssein")
+
+    def test_un_beneficiaire_deja_enquete_disparait_de_la_liste(self):
+        KoboSoumission.objects.create(
+            type_formulaire="vague1", kobo_submission_id="1", statut="nouveau",
+            donnees_brutes={"enqueteur": "dgfp1", "selection/id_beneficiaire": self.benef_dgfp1.pk},
+        )
+        self._connecter("dgfp1")
+        reponse = self.client.get(reverse("portail_enqueteurs:nouvelle_fiche"))
+        self.assertNotContains(reponse, "Amina")
+
+    def test_un_beneficiaire_revient_dans_la_liste_si_sa_soumission_est_supprimee(self):
+        soumission = KoboSoumission.objects.create(
+            type_formulaire="vague1", kobo_submission_id="1", statut="nouveau",
+            donnees_brutes={"enqueteur": "dgfp1", "selection/id_beneficiaire": self.benef_dgfp1.pk},
+        )
+        soumission.delete()
+        self._connecter("dgfp1")
+        reponse = self.client.get(reverse("portail_enqueteurs:nouvelle_fiche"))
+        self.assertContains(reponse, "Amina")
 
     def _attendre_sync_arriere_plan(self):
         """La synchronisation Kobo est lancée dans un fil nommé en arrière-plan

@@ -1,6 +1,6 @@
 import csv
 from datetime import date
-from io import StringIO
+from io import BytesIO, StringIO
 from pathlib import Path
 from unittest import mock
 
@@ -17,8 +17,8 @@ from apps.comptes.models import Profile
 from apps.formations.models import Formation
 from apps.referentiels.models import Institution
 
-from .models import KoboSoumission
-from .services import traiter_soumission
+from .models import KoboSoumission, SuppressionSoumission
+from .services import activite_enqueteurs, ids_beneficiaires_deja_enquetes, traiter_soumission
 
 FICHIERS_KOBO = ["suivi_et_satisfaction.xlsx", "satisfaction_institution.xlsx"]
 
@@ -313,6 +313,93 @@ class SoumissionActionsViewTests(TestCase):
         self.assertRedirects(response, reverse("imports:liste"))
         soumission.refresh_from_db()
         self.assertEqual(soumission.statut, "doublon")
+
+    @mock.patch("apps.imports.views.supprimer_soumission_kobo")
+    def test_supprimer_journalise_la_suppression_pour_l_activite_enqueteur(self, _supprimer_kobo):
+        soumission = KoboSoumission.objects.create(
+            type_formulaire="vague1", kobo_submission_id="42", statut="nouveau",
+            donnees_brutes={"enqueteur": "dgfp1", "selection/id_beneficiaire": self.beneficiaire.pk},
+        )
+        self.client.force_login(self.validateur)
+        response = self.client.post(reverse("imports:supprimer", args=[soumission.pk]))
+        self.assertRedirects(response, reverse("imports:liste"))
+        self.assertFalse(KoboSoumission.objects.filter(pk=soumission.pk).exists())
+        trace = SuppressionSoumission.objects.get(kobo_submission_id="42")
+        self.assertEqual(trace.enqueteur, "dgfp1")
+        self.assertEqual(trace.type_formulaire, "vague1")
+        self.assertEqual(trace.supprime_par, self.validateur)
+
+
+class ActiviteEnqueteurTests(TestCase):
+    """Rubrique "Activité enquêteurs" (tableau, export Excel) et le masquage, côté
+    portail enquêteur, des bénéficiaires déjà enquêtés - les deux s'appuient sur
+    la même logique (apps.imports.services.ids_beneficiaires_deja_enquetes)."""
+
+    def setUp(self):
+        self.validateur = User.objects.create_user(username="validateur_activite", password="motdepasse123")
+        Profile.objects.filter(user=self.validateur).update(role="validateur")
+        self.institution = Institution.objects.create(libelle="DGFP", type="dgfp", region="djibouti")
+        self.benef_fait = Beneficiaire.objects.create(
+            nom="Ali", prenom="Amina", region="djibouti", institution=self.institution,
+            enqueteur_vague1="dgfp1",
+        )
+        self.benef_restant = Beneficiaire.objects.create(
+            nom="Awaleh", prenom="Houssein", region="djibouti", institution=self.institution,
+            enqueteur_vague1="dgfp1",
+        )
+        KoboSoumission.objects.create(
+            type_formulaire="vague1", kobo_submission_id="1", statut="integre",
+            donnees_brutes={
+                "enqueteur": "dgfp1", "selection/id_beneficiaire": self.benef_fait.pk, "issue_contact": "joint",
+            },
+        )
+        KoboSoumission.objects.create(
+            type_formulaire="vague1", kobo_submission_id="2", statut="erreur",
+            donnees_brutes={"enqueteur": "dgfp1", "selection/id_beneficiaire": "B-INCONNU", "issue_contact": "injoignable"},
+            donnees_corrigees={"enqueteur": "dgfp1", "selection/id_beneficiaire": "B-INCONNU", "issue_contact": "injoignable"},
+        )
+        SuppressionSoumission.objects.create(type_formulaire="vague1", enqueteur="dgfp1", kobo_submission_id="99")
+
+    def test_ids_beneficiaires_deja_enquetes(self):
+        ids = set(ids_beneficiaires_deja_enquetes("dgfp1"))
+        self.assertEqual(ids, {self.benef_fait.pk, "B-INCONNU"})
+
+    def test_activite_enqueteurs_calcule_les_bons_chiffres(self):
+        lignes = {ligne["enqueteur"]: ligne for ligne in activite_enqueteurs()}
+        ligne = lignes["dgfp1"]
+        self.assertEqual(ligne["total_soumis"], 2)
+        self.assertEqual(ligne["validees"], 1)
+        self.assertEqual(ligne["en_erreur"], 1)
+        self.assertEqual(ligne["modifiees"], 1)
+        self.assertEqual(ligne["supprimees"], 1)
+        self.assertEqual(ligne["joints"], 1)
+        self.assertEqual(ligne["injoignables"], 1)
+        self.assertEqual(ligne["beneficiaires_assignes"], 2)
+        self.assertEqual(ligne["beneficiaires_restants"], 1)
+
+    def test_vue_html_affiche_le_tableau(self):
+        self.client.force_login(self.validateur)
+        response = self.client.get(reverse("imports:activite_enqueteurs"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "dgfp1")
+        self.assertContains(response, "<td>1</td>")  # un des chiffres "restants"/"supprimées"
+
+    def test_export_excel_contient_les_bonnes_colonnes_et_valeurs(self):
+        self.client.force_login(self.validateur)
+        response = self.client.get(reverse("imports:activite_enqueteurs_export"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Type"],
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        classeur = openpyxl.load_workbook(BytesIO(response.content))
+        feuille = classeur.active
+        entetes = [c.value for c in feuille[1]]
+        self.assertEqual(entetes[0], "Enquêteur")
+        ligne_dgfp1 = [c.value for c in feuille[2]]
+        self.assertEqual(ligne_dgfp1[0], "dgfp1")
+        self.assertEqual(ligne_dgfp1[1], 2)  # Soumissions
+        self.assertEqual(ligne_dgfp1[-1], 1)  # Bénéficiaires restants
 
 
 def _classeur_liste_brute(tmp_path, lignes_beneficiaires, lignes_formations):

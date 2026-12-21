@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Activité enquêteurs &ndash; PDCED Skills{% endblock %}
+{% block content %}
+<header class="page-head">
+    <div class="page-head-main">
+        <span class="page-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <div>
+            <span class="eyebrow">Contrôle</span>
+            <h1>Activité enquêteurs</h1>
+            <p class="page-lead">Pour chaque enquêteur du questionnaire vague 1 : combien de fiches soumises, validées, corrigées ou supprimées, la répartition des contacts, et où en est sa liste de bénéficiaires.</p>
+        </div>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'imports:activite_enqueteurs_export' %}" class="primary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 12-4-4m4 4 4-4"/><path d="M2 17v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3"/></svg>Télécharger en Excel</a>
+    </div>
+</header>
+<div class="panel panel-table">
+    <div class="table-scroll">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Enquêteur</th>
+                <th>Soumissions</th>
+                <th>Validées</th>
+                <th>En erreur</th>
+                <th>Modifiées</th>
+                <th>Supprimées</th>
+                <th>Joints</th>
+                <th>Injoignables</th>
+                <th>Numéros erronés</th>
+                <th>Refus</th>
+                <th>Bénéficiaires assignés</th>
+                <th>Restants</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ligne in lignes %}
+            <tr>
+                <td>{{ ligne.enqueteur }}</td>
+                <td>{{ ligne.total_soumis }}</td>
+                <td>{{ ligne.validees }}</td>
+                <td>{{ ligne.en_erreur }}</td>
+                <td>{{ ligne.modifiees }}</td>
+                <td>{{ ligne.supprimees }}</td>
+                <td>{{ ligne.joints }}</td>
+                <td>{{ ligne.injoignables }}</td>
+                <td>{{ ligne.numeros_errones }}</td>
+                <td>{{ ligne.refus }}</td>
+                <td>{{ ligne.beneficiaires_assignes }}</td>
+                <td>{{ ligne.beneficiaires_restants }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="12" class="empty-state"><div class="etat-vide"><strong>Aucun enquêteur pour l'instant</strong><p>Les enquêteurs apparaîtront ici dès qu'un bénéficiaire leur sera assigné ou qu'ils auront soumis une fiche.</p></div></td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endblock %}

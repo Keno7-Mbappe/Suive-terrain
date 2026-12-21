@@ -3,6 +3,7 @@ from django.db.models import Value
 from django.db.models.functions import Concat
 
 from apps.beneficiaires.models import CAMPS_REFUGIES, TYPES_HANDICAP, Beneficiaire
+from apps.imports.services import ids_beneficiaires_deja_enquetes
 from apps.satisfactions.models import NOTES_SATISFACTION_VAGUE1
 from apps.suivis.models import (
     CANAUX_CONTACT,
@@ -150,6 +151,10 @@ class FicheSuiviVague1Form(forms.Form):
         # de celui de la liste papier/Excel que l'enquêteur a sous les yeux.
         self.fields["beneficiaire"].queryset = Beneficiaire.objects.filter(
             enqueteur_vague1=identifiant_enqueteur
+        ).exclude(
+            # Déjà enquêté par ce même enquêteur : masqué tant que la soumission existe,
+            # réapparaît automatiquement si elle est supprimée (cf. SoumissionSupprimerView).
+            pk__in=ids_beneficiaires_deja_enquetes(identifiant_enqueteur)
         ).annotate(
             nom_complet=Concat("prenom", Value(" "), "nom"),
         ).order_by("nom_complet")

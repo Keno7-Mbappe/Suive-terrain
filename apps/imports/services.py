@@ -35,7 +35,7 @@ from apps.satisfactions.models import Satisfaction, SatisfactionInstitution, Sat
 from apps.suivis.models import SECTEURS, VAGUES, Suivi
 
 from .kobo_beneficiaires import ligne_beneficiaire
-from .models import TYPES_FORMULAIRE, KoboSoumission
+from .models import TYPES_FORMULAIRE, KoboSoumission, SuppressionSoumission
 from .schemas import TYPE_INSTITUTION_PAR_CODE
 
 logger = logging.getLogger(__name__)
@@ -761,3 +761,63 @@ def controler_soumission(soumission):
     if soumission.erreur:
         alertes.append(("erreur", f"Dernière tentative d'intégration : {soumission.erreur}"))
     return alertes
+
+
+def ids_beneficiaires_deja_enquetes(identifiant_enqueteur):
+    """PK des bénéficiaires pour lesquels `identifiant_enqueteur` a déjà soumis une
+    fiche "vague1" (quel que soit son statut de validation) - sert à les masquer du
+    formulaire du portail enquêteurs (apps.portail_enqueteurs.forms) une fois
+    enquêtés, et à calculer le nombre restant dans `activite_enqueteurs`.
+
+    Une vraie liste Python, pas un queryset paresseux : utilisée telle quelle dans un
+    `pk__in=...`, PostgreSQL refuse de comparer le varchar `id_beneficiaire` au jsonb
+    que `values_list` sur une clé JSON renvoie par défaut (`varchar = jsonb`)."""
+    return list(KoboSoumission.objects.filter(
+        type_formulaire="vague1", donnees_brutes__enqueteur=identifiant_enqueteur,
+    ).values_list("donnees_brutes__selection/id_beneficiaire", flat=True))
+
+
+def activite_enqueteurs(filtre_institution=None):
+    """Statistiques d'activité par enquêteur sur le questionnaire "vague1" : combien
+    de fiches soumises/validées/en erreur/corrigées/supprimées, la répartition des
+    contacts (joint, injoignable...), et où en est sa liste de bénéficiaires assignés.
+
+    `filtre_institution` restreint comme `SoumissionScopeeMixin` (ex. {} pour tout
+    voir, ou {"institution_id": 3} pour un validateur rattaché à une institution)."""
+    filtre_institution = filtre_institution or {}
+    soumissions = KoboSoumission.objects.filter(type_formulaire="vague1", **filtre_institution)
+    suppressions = SuppressionSoumission.objects.filter(type_formulaire="vague1", **filtre_institution)
+    assignations = Beneficiaire.objects.filter(**filtre_institution).exclude(enqueteur_vague1="")
+
+    noms = sorted(
+        set(
+            soumissions.exclude(donnees_brutes__enqueteur__isnull=True)
+            .exclude(donnees_brutes__enqueteur="")
+            .values_list("donnees_brutes__enqueteur", flat=True)
+        )
+        | set(suppressions.exclude(enqueteur="").values_list("enqueteur", flat=True))
+        | set(assignations.values_list("enqueteur_vague1", flat=True))
+    )
+
+    lignes = []
+    for nom in noms:
+        siennes = soumissions.filter(donnees_brutes__enqueteur=nom)
+        # Liste Python, pas un queryset paresseux (cf. ids_beneficiaires_deja_enquetes :
+        # PostgreSQL refuse `varchar = jsonb` dans un pk__in=...).
+        faites = list(siennes.values_list("donnees_brutes__selection/id_beneficiaire", flat=True))
+        siens = assignations.filter(enqueteur_vague1=nom)
+        lignes.append({
+            "enqueteur": nom,
+            "total_soumis": siennes.count(),
+            "validees": siennes.filter(statut="integre").count(),
+            "en_erreur": siennes.filter(statut="erreur").count(),
+            "modifiees": siennes.exclude(donnees_corrigees__isnull=True).count(),
+            "supprimees": suppressions.filter(enqueteur=nom).count(),
+            "joints": siennes.filter(donnees_brutes__issue_contact="joint").count(),
+            "injoignables": siennes.filter(donnees_brutes__issue_contact="injoignable").count(),
+            "numeros_errones": siennes.filter(donnees_brutes__issue_contact="numero_errone").count(),
+            "refus": siennes.filter(donnees_brutes__issue_contact="refus").count(),
+            "beneficiaires_assignes": siens.count(),
+            "beneficiaires_restants": siens.exclude(pk__in=faites).count(),
+        })
+    return lignes

@@ -85,6 +85,10 @@
                 <span>Soumissions Kobo</span>
                 {% if nav_soumissions_a_traiter %}<span class="nav-count" title="À traiter">{{ nav_soumissions_a_traiter }}</span>{% endif %}
             </a>
+            <a href="{% url 'imports:activite_enqueteurs' %}" title="Activité enquêteurs" class="nav-link {% if nom_vue == 'activite_enqueteurs' %}active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Activité enquêteurs</span>
+            </a>
             <a href="{% url 'journal:liste' %}" title="Journal des modifications" class="nav-link {% if section == 'journal' %}active{% endif %}">
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg>
                 <span>Journal</span>
