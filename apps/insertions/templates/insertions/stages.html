@@ -18,6 +18,8 @@
 </header>
 <section class="stat-strip" aria-label="Chiffres clés">
     <div class="stat"><span>Stagiaires suivis</span><strong data-compte="{{ page_obj.paginator.count }}">{{ page_obj.paginator.count }}</strong></div>
+    <div class="stat" data-ton="good"><span>Avec formation</span><strong data-compte="{{ nb_avec_formation }}">{{ nb_avec_formation }}</strong></div>
+    <div class="stat" data-ton="warn"><span>Sans formation</span><strong data-compte="{{ nb_sans_formation }}">{{ nb_sans_formation }}</strong></div>
 </section>
 <div class="panel panel-table">
 <div class="toolbar">
@@ -46,6 +48,14 @@
             </select>
         </div>
         {% endif %}
+        <div class="filter-field">
+            <label for="formation">Formation</label>
+            <select name="formation" id="formation" onchange="this.form.submit()">
+                <option value="">Avec et sans formation</option>
+                <option value="avec" {% if filtre_formation == "avec" %}selected{% endif %}>Avec formation</option>
+                <option value="sans" {% if filtre_formation == "sans" %}selected{% endif %}>Sans formation</option>
+            </select>
+        </div>
         <div class="filter-field">
             <label>&nbsp;</label>
             <button type="submit" class="secondary-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher</button>

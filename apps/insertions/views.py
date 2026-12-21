@@ -1,11 +1,12 @@
 from django.contrib import messages
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, ListView, UpdateView
 
 from apps.comptes.mixins import InstitutionScopedFormMixin, InstitutionScopedQuerysetMixin, RoleRequiredMixin
+from apps.formations.models import Formation
 
 from .forms import InsertionForm
 from .models import SITUATIONS_PRO, Insertion
@@ -75,8 +76,32 @@ class StageListView(InsertionListView):
 
     template_name = "insertions/stages.html"
 
+    def _stages_avec_formation(self):
+        # Un stagiaire est "avec formation" dès que son bénéficiaire a au moins
+        # une formation enregistrée (cf. Beneficiaire.formations), peu importe le statut.
+        return self._queryset_filtree().filter(situation_prof="stage").annotate(
+            a_une_formation=Exists(Formation.objects.filter(beneficiaire_id=OuterRef("beneficiaire_id")))
+        )
+
     def get_queryset(self):
-        return self._queryset_filtree().filter(situation_prof="stage")
+        queryset = self._stages_avec_formation()
+        self.filtre_formation = self.request.GET.get("formation", "")
+        if self.filtre_formation == "avec":
+            queryset = queryset.filter(a_une_formation=True)
+        elif self.filtre_formation == "sans":
+            queryset = queryset.filter(a_une_formation=False)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        repartition_formation = dict(
+            self._stages_avec_formation().values_list("a_une_formation").annotate(total=Count("id"))
+        )
+        context["nb_avec_formation"] = repartition_formation.get(True, 0)
+        context["nb_sans_formation"] = repartition_formation.get(False, 0)
+        context["filtre_formation"] = self.filtre_formation
+        context["filtres_actifs"] = context["filtres_actifs"] or bool(self.filtre_formation)
+        return context
 
 
 class InsertionCreateView(RoleRequiredMixin, InstitutionScopedFormMixin, CreateView):
