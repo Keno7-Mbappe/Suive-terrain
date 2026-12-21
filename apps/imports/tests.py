@@ -10,6 +10,7 @@ from django.core.management import call_command
 from django.db import OperationalError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.beneficiaires.models import Beneficiaire
 from apps.certifications.models import Certification
@@ -18,7 +19,13 @@ from apps.formations.models import Formation
 from apps.referentiels.models import Institution
 
 from .models import KoboSoumission, SuppressionSoumission
-from .services import activite_enqueteurs, ids_beneficiaires_deja_enquetes, traiter_soumission
+from .services import (
+    activite_enqueteurs,
+    detail_soumissions_vague1,
+    detail_suppressions_vague1,
+    ids_beneficiaires_deja_enquetes,
+    traiter_soumission,
+)
 
 FICHIERS_KOBO = ["suivi_et_satisfaction.xlsx", "satisfaction_institution.xlsx"]
 
@@ -352,6 +359,7 @@ class ActiviteEnqueteurTests(TestCase):
             donnees_brutes={
                 "enqueteur": "dgfp1", "selection/id_beneficiaire": self.benef_fait.pk, "issue_contact": "joint",
             },
+            traite_le=timezone.now(), traite_par=self.validateur,
         )
         KoboSoumission.objects.create(
             type_formulaire="vague1", kobo_submission_id="2", statut="erreur",
@@ -393,13 +401,61 @@ class ActiviteEnqueteurTests(TestCase):
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
         classeur = openpyxl.load_workbook(BytesIO(response.content))
-        feuille = classeur.active
+        self.assertEqual(classeur.sheetnames, ["Résumé", "Détail des soumissions", "Suppressions"])
+
+        feuille = classeur["Résumé"]
         entetes = [c.value for c in feuille[1]]
         self.assertEqual(entetes[0], "Enquêteur")
         ligne_dgfp1 = [c.value for c in feuille[2]]
         self.assertEqual(ligne_dgfp1[0], "dgfp1")
         self.assertEqual(ligne_dgfp1[1], 2)  # Soumissions
         self.assertEqual(ligne_dgfp1[-1], 1)  # Bénéficiaires restants
+
+        detail = classeur["Détail des soumissions"]
+        self.assertEqual([c.value for c in detail[1]][:3], ["Enquêteur", "Identifiant bénéficiaire", "Nom du bénéficiaire"])
+        # Triée par enquêteur puis date décroissante : la plus récente (kobo_submission_id="2") d'abord.
+        self.assertEqual(detail.cell(row=2, column=2).value, "B-INCONNU")
+        self.assertEqual(detail.cell(row=3, column=2).value, self.benef_fait.pk)
+        self.assertEqual(detail.cell(row=3, column=3).value, "Amina Ali")
+        # Les dates ne doivent jamais être "aware" (openpyxl/Excel refusent les fuseaux horaires).
+        self.assertIsNone(detail.cell(row=3, column=9).value.tzinfo)
+
+        suppressions = classeur["Suppressions"]
+        self.assertEqual(suppressions.cell(row=2, column=1).value, "dgfp1")
+        self.assertEqual(suppressions.cell(row=2, column=2).value, "99")
+
+    def test_detail_soumissions_vague1(self):
+        lignes = detail_soumissions_vague1()
+        self.assertEqual(len(lignes), 2)
+        par_id_kobo = {l["beneficiaire_id"]: l for l in lignes}
+        ligne_fait = par_id_kobo[self.benef_fait.pk]
+        self.assertEqual(ligne_fait["beneficiaire_nom"], "Amina Ali")
+        self.assertEqual(ligne_fait["statut_code"], "integre")
+        self.assertEqual(ligne_fait["corrigee"], "Non")
+        self.assertEqual(ligne_fait["traite_par"], "validateur_activite")
+        ligne_inconnu = par_id_kobo["B-INCONNU"]
+        self.assertEqual(ligne_inconnu["beneficiaire_nom"], "")
+        self.assertEqual(ligne_inconnu["corrigee"], "Oui")
+
+    def test_detail_suppressions_vague1(self):
+        lignes = detail_suppressions_vague1()
+        self.assertEqual(len(lignes), 1)
+        self.assertEqual(lignes[0]["enqueteur"], "dgfp1")
+        self.assertEqual(lignes[0]["kobo_submission_id"], "99")
+
+    def test_vue_html_filtree_par_enqueteur_affiche_le_detail(self):
+        self.client.force_login(self.validateur)
+        response = self.client.get(reverse("imports:activite_enqueteurs"), {"enqueteur": "dgfp1"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["detail_soumissions"]), 2)
+        self.assertEqual(len(response.context["detail_suppressions"]), 1)
+        self.assertContains(response, "Soumissions de dgfp1")
+        self.assertContains(response, "Amina Ali")
+
+    def test_vue_html_sans_filtre_ne_montre_pas_le_detail(self):
+        self.client.force_login(self.validateur)
+        response = self.client.get(reverse("imports:activite_enqueteurs"))
+        self.assertNotIn("detail_soumissions", response.context)
 
 
 def _classeur_liste_brute(tmp_path, lignes_beneficiaires, lignes_formations):

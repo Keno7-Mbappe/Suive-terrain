@@ -7,7 +7,7 @@
         <div>
             <span class="eyebrow">Contrôle</span>
             <h1>Activité enquêteurs</h1>
-            <p class="page-lead">Pour chaque enquêteur du questionnaire vague 1 : combien de fiches soumises, validées, corrigées ou supprimées, la répartition des contacts, et où en est sa liste de bénéficiaires.</p>
+            <p class="page-lead">Pour chaque enquêteur du questionnaire vague 1 : combien de fiches soumises, validées, corrigées ou supprimées, la répartition des contacts, et où en est sa liste de bénéficiaires. Cliquez sur un enquêteur pour voir le détail de ses soumissions.</p>
         </div>
     </div>
     <div class="page-actions">
@@ -15,6 +15,19 @@
     </div>
 </header>
 <div class="panel panel-table">
+<div class="toolbar">
+    <form method="get" class="filters">
+        <div class="filter-field">
+            <label for="enqueteur">Enquêteur</label>
+            <select name="enqueteur" id="enqueteur" onchange="this.form.submit()">
+                <option value="">Tous les enquêteurs</option>
+                {% for nom in enqueteurs %}
+                <option value="{{ nom }}" {% if filtre_enqueteur == nom %}selected{% endif %}>{{ nom }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</div>
     <div class="table-scroll">
     <table class="data-table">
         <thead>
@@ -35,8 +48,8 @@
         </thead>
         <tbody>
             {% for ligne in lignes %}
-            <tr>
-                <td>{{ ligne.enqueteur }}</td>
+            <tr{% if filtre_enqueteur == ligne.enqueteur %} class="ligne-active"{% endif %}>
+                <td><a href="?enqueteur={{ ligne.enqueteur|urlencode }}">{{ ligne.enqueteur }}</a></td>
                 <td>{{ ligne.total_soumis }}</td>
                 <td>{{ ligne.validees }}</td>
                 <td>{{ ligne.en_erreur }}</td>
@@ -56,4 +69,66 @@
     </table>
     </div>
 </div>
+
+{% if filtre_enqueteur %}
+<div class="panel panel-table">
+    <div class="table-head">
+        <h2>Soumissions de {{ filtre_enqueteur }}</h2>
+        <a href="?" class="lien-action">Revenir à la vue d'ensemble</a>
+    </div>
+    <div class="table-scroll">
+    <table class="data-table">
+        <thead>
+            <tr><th>Bénéficiaire</th><th>Institution</th><th>Statut</th><th>Issue du contact</th><th>Reçue le</th><th>Traitée</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for s in detail_soumissions %}
+            <tr>
+                <td>{{ s.beneficiaire_id }}{% if s.beneficiaire_nom %} &middot; {{ s.beneficiaire_nom }}{% endif %}</td>
+                <td>{{ s.institution|default:"—" }}</td>
+                <td>
+                    {% if s.statut_code == "integre" %}<span class="badge badge-good">Intégré</span>
+                    {% elif s.statut_code == "erreur" %}<span class="badge badge-critical">Erreur</span>
+                    {% elif s.statut_code == "doublon" %}<span class="badge badge-neutral">Écartée</span>
+                    {% else %}<span class="badge badge-warning">À valider</span>{% endif %}
+                    {% if s.corrigee == "Oui" %}<span class="badge badge-neutral">Corrigée</span>{% endif %}
+                </td>
+                <td>{{ s.issue_contact|default:"—" }}</td>
+                <td>{{ s.recu_le|date:"d/m/Y H:i" }}</td>
+                <td>{% if s.traite_le %}{{ s.traite_le|date:"d/m/Y H:i" }}{% if s.traite_par %} &middot; {{ s.traite_par }}{% endif %}{% else %}-{% endif %}</td>
+                <td><a href="{% url 'imports:detail' s.pk %}">Ouvrir<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="empty-state"><div class="etat-vide"><strong>Aucune soumission</strong><p>Cet enquêteur n'a pas encore soumis de fiche.</p></div></td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+{% if detail_suppressions %}
+<div class="panel panel-table">
+    <div class="table-head">
+        <h2>Soumissions supprimées de {{ filtre_enqueteur }}</h2>
+    </div>
+    <div class="table-scroll">
+    <table class="data-table">
+        <thead>
+            <tr><th>Identifiant Kobo</th><th>Institution</th><th>Supprimée le</th><th>Supprimée par</th></tr>
+        </thead>
+        <tbody>
+            {% for s in detail_suppressions %}
+            <tr>
+                <td>{{ s.kobo_submission_id }}</td>
+                <td>{{ s.institution|default:"—" }}</td>
+                <td>{{ s.supprime_le|date:"d/m/Y H:i" }}</td>
+                <td>{{ s.supprime_par|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endif %}
+{% endif %}
 {% endblock %}

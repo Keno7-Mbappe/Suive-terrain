@@ -609,6 +609,8 @@ body.defile .topbar { border-bottom-color: var(--border); box-shadow: 0 8px 24px
 .data-table tbody tr { transition: background .15s ease; animation: fondu .45s var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 20) * 22ms); }
 .data-table tbody tr:hover { background: #F6F8FD; }
 .data-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
+.data-table tbody tr.ligne-active { background: var(--b-50); }
+.data-table tbody tr.ligne-active td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table td:first-child { color: var(--ink); font-weight: 600; }
 .data-table a { font-weight: 650; }

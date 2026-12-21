@@ -9,6 +9,8 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import ListView, TemplateView
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 
 from apps.beneficiaires.models import Beneficiaire
 from apps.comptes.mixins import RoleRequiredMixin
@@ -19,6 +21,8 @@ from .schemas import RAPPEL_SUIVI, lignes_lisibles
 from .services import (
     activite_enqueteurs,
     controler_soumission,
+    detail_soumissions_vague1,
+    detail_suppressions_vague1,
     supprimer_soumission_kobo,
     synchroniser_tout,
     traiter_soumission,
@@ -247,40 +251,147 @@ class SoumissionMarquerDoublonView(SoumissionScopeeMixin, View):
 class ActiviteEnqueteurView(SoumissionScopeeMixin, TemplateView):
     """Pour chaque enquêteur (vague1) : combien de fiches soumises/validées/en
     erreur/corrigées/supprimées, la répartition des contacts, et où en est sa
-    liste de bénéficiaires assignés."""
+    liste de bénéficiaires assignés. Un enquêteur choisi (filtre ou clic sur son
+    nom) affiche en plus le détail soumission par soumission."""
 
     template_name = "imports/activite_enqueteurs.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["lignes"] = activite_enqueteurs(self._filtre_institution())
+        filtre_institution = self._filtre_institution()
+        filtre_enqueteur = self.request.GET.get("enqueteur", "")
+        lignes = activite_enqueteurs(filtre_institution)
+        context["lignes"] = lignes
+        context["enqueteurs"] = [ligne["enqueteur"] for ligne in lignes]
+        context["filtre_enqueteur"] = filtre_enqueteur
+        if filtre_enqueteur:
+            context["detail_soumissions"] = detail_soumissions_vague1(filtre_institution, filtre_enqueteur)
+            context["detail_suppressions"] = detail_suppressions_vague1(filtre_institution, filtre_enqueteur)
         return context
 
 
-class ActiviteEnqueteurExportView(SoumissionScopeeMixin, View):
-    """Même tableau que ActiviteEnqueteurView, en téléchargement Excel."""
+# Couleurs de l'export Excel - mêmes tons que l'habillage de l'application (bandeau bleu
+# marine), et un code couleur par statut repris des badges de imports/liste.html.
+_BLEU_MARINE = "1F3864"
+_GRIS_ZEBRE = "F2F2F2"
+_COULEURS_STATUT = {
+    "integre": "C6EFCE",  # vert clair
+    "erreur": "FFC7CE",  # rouge clair
+    "nouveau": "FFEB9C",  # jaune clair
+    "doublon": "D9D9D9",  # gris clair
+}
 
-    ENTETES = [
+
+def _sans_fuseau(moment):
+    """openpyxl refuse d'écrire un datetime "aware" (avec fuseau) : Excel ne connaît
+    que des dates/heures naïves. On convertit à l'heure locale avant d'écrire."""
+    return timezone.localtime(moment).replace(tzinfo=None) if moment else None
+
+
+def _styliser_entete(feuille, entetes):
+    police = Font(name="Arial", bold=True, color="FFFFFF", size=11)
+    fond = PatternFill("solid", fgColor=_BLEU_MARINE)
+    for colonne, texte in enumerate(entetes, start=1):
+        cellule = feuille.cell(row=1, column=colonne, value=texte)
+        cellule.font = police
+        cellule.fill = fond
+        cellule.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    feuille.freeze_panes = "A2"
+    feuille.row_dimensions[1].height = 22
+
+
+def _styliser_corps(feuille, nb_colonnes, nb_lignes):
+    """Filtre, zébrage et largeur de colonnes automatique - appliqué après avoir
+    rempli toutes les lignes, pour pouvoir mesurer le contenu réel de chaque colonne."""
+    feuille.auto_filter.ref = f"A1:{get_column_letter(nb_colonnes)}{nb_lignes + 1}"
+    police = Font(name="Arial", size=10)
+    bordure = Border(
+        top=Side(style="thin", color="E2E2E2"), bottom=Side(style="thin", color="E2E2E2"),
+        left=Side(style="thin", color="E2E2E2"), right=Side(style="thin", color="E2E2E2"),
+    )
+    for ligne in range(2, nb_lignes + 2):
+        fond = PatternFill("solid", fgColor=_GRIS_ZEBRE) if ligne % 2 == 0 else PatternFill(fill_type=None)
+        for colonne in range(1, nb_colonnes + 1):
+            cellule = feuille.cell(row=ligne, column=colonne)
+            cellule.font = police
+            cellule.border = bordure
+            cellule.fill = fond
+            cellule.alignment = Alignment(vertical="center")
+    for colonne in feuille.columns:
+        valeurs = [str(cellule.value) for cellule in colonne if cellule.value is not None]
+        largeur = max((len(v) for v in valeurs), default=10)
+        feuille.column_dimensions[colonne[0].column_letter].width = min(largeur + 2, 45)
+
+
+class ActiviteEnqueteurExportView(SoumissionScopeeMixin, View):
+    """Export Excel complet de l'activité enquêteurs : une feuille récapitulative
+    (mêmes chiffres que la page), une feuille de détail - une ligne par soumission
+    vague1, avec son statut, sa correction éventuelle et à qui elle appartient -
+    et une feuille listant les soumissions supprimées (qui n'ont plus d'autre détail
+    à montrer que ce que SuppressionSoumission a gardé)."""
+
+    ENTETES_RESUME = [
         "Enquêteur", "Soumissions", "Validées", "En erreur", "Modifiées", "Supprimées",
         "Joints", "Injoignables", "Numéros erronés", "Refus",
         "Bénéficiaires assignés", "Bénéficiaires restants",
     ]
-    CLES = [
+    CLES_RESUME = [
         "enqueteur", "total_soumis", "validees", "en_erreur", "modifiees", "supprimees",
         "joints", "injoignables", "numeros_errones", "refus",
         "beneficiaires_assignes", "beneficiaires_restants",
     ]
+    ENTETES_DETAIL = [
+        "Enquêteur", "Identifiant bénéficiaire", "Nom du bénéficiaire", "Institution",
+        "Statut", "Corrigée", "Issue du contact", "Reçue le", "Traitée le", "Traitée par",
+    ]
+    ENTETES_SUPPRESSIONS = [
+        "Enquêteur", "Identifiant Kobo", "Institution", "Supprimée le", "Supprimée par",
+    ]
 
     def get(self, request):
+        filtre_institution = self._filtre_institution()
         classeur = openpyxl.Workbook()
-        feuille = classeur.active
-        feuille.title = "Activité enquêteurs"
-        feuille.append(self.ENTETES)
-        for ligne in activite_enqueteurs(self._filtre_institution()):
-            feuille.append([ligne[cle] for cle in self.CLES])
-        for colonne in feuille.columns:
-            largeur = max(len(str(cellule.value)) for cellule in colonne)
-            feuille.column_dimensions[colonne[0].column_letter].width = largeur + 2
+
+        feuille_resume = classeur.active
+        feuille_resume.title = "Résumé"
+        feuille_resume.append(self.ENTETES_RESUME)
+        lignes_resume = activite_enqueteurs(filtre_institution)
+        for ligne in lignes_resume:
+            feuille_resume.append([ligne[cle] for cle in self.CLES_RESUME])
+        _styliser_entete(feuille_resume, self.ENTETES_RESUME)
+        _styliser_corps(feuille_resume, len(self.ENTETES_RESUME), len(lignes_resume))
+
+        feuille_detail = classeur.create_sheet("Détail des soumissions")
+        feuille_detail.append(self.ENTETES_DETAIL)
+        details = detail_soumissions_vague1(filtre_institution)
+        for ligne in details:
+            feuille_detail.append([
+                ligne["enqueteur"], ligne["beneficiaire_id"], ligne["beneficiaire_nom"], ligne["institution"],
+                ligne["statut"], ligne["corrigee"], ligne["issue_contact"],
+                _sans_fuseau(ligne["recu_le"]), _sans_fuseau(ligne["traite_le"]), ligne["traite_par"],
+            ])
+        _styliser_entete(feuille_detail, self.ENTETES_DETAIL)
+        _styliser_corps(feuille_detail, len(self.ENTETES_DETAIL), len(details))
+        for indice, ligne in enumerate(details, start=2):
+            couleur = _COULEURS_STATUT.get(ligne["statut_code"])
+            if couleur:
+                feuille_detail.cell(row=indice, column=5).fill = PatternFill("solid", fgColor=couleur)
+        for lettre_colonne in ("H", "I"):
+            for cellule in feuille_detail[lettre_colonne][1:]:
+                cellule.number_format = "DD/MM/YYYY HH:MM"
+
+        feuille_suppr = classeur.create_sheet("Suppressions")
+        feuille_suppr.append(self.ENTETES_SUPPRESSIONS)
+        suppressions = detail_suppressions_vague1(filtre_institution)
+        for ligne in suppressions:
+            feuille_suppr.append([
+                ligne["enqueteur"], ligne["kobo_submission_id"], ligne["institution"],
+                _sans_fuseau(ligne["supprime_le"]), ligne["supprime_par"],
+            ])
+        _styliser_entete(feuille_suppr, self.ENTETES_SUPPRESSIONS)
+        _styliser_corps(feuille_suppr, len(self.ENTETES_SUPPRESSIONS), len(suppressions))
+        for cellule in feuille_suppr["D"][1:]:
+            cellule.number_format = "DD/MM/YYYY HH:MM"
 
         reponse = HttpResponse(
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

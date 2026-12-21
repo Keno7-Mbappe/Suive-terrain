@@ -32,7 +32,7 @@ from apps.beneficiaires.models import Beneficiaire
 from apps.insertions.models import Insertion
 from apps.referentiels.models import Institution
 from apps.satisfactions.models import Satisfaction, SatisfactionInstitution, SatisfactionVague1
-from apps.suivis.models import SECTEURS, VAGUES, Suivi
+from apps.suivis.models import ISSUES_CONTACT, SECTEURS, VAGUES, Suivi
 
 from .kobo_beneficiaires import ligne_beneficiaire
 from .models import TYPES_FORMULAIRE, KoboSoumission, SuppressionSoumission
@@ -821,3 +821,68 @@ def activite_enqueteurs(filtre_institution=None):
             "beneficiaires_restants": siens.exclude(pk__in=faites).count(),
         })
     return lignes
+
+
+def detail_soumissions_vague1(filtre_institution=None, filtre_enqueteur=None):
+    """Détail ligne à ligne des soumissions "vague1" (une ligne = une soumission),
+    pour le tableau de détail et l'export Excel de la rubrique Activité enquêteurs."""
+    filtre_institution = filtre_institution or {}
+    soumissions = (
+        KoboSoumission.objects.filter(type_formulaire="vague1", **filtre_institution)
+        .select_related("institution", "traite_par")
+        .order_by("donnees_brutes__enqueteur", "-recu_le")
+    )
+    if filtre_enqueteur:
+        soumissions = soumissions.filter(donnees_brutes__enqueteur=filtre_enqueteur)
+    soumissions = list(soumissions)
+
+    ids_beneficiaires = {
+        s.donnees_effectives.get("selection/id_beneficiaire") for s in soumissions
+    } - {None, ""}
+    noms_beneficiaires = {
+        b.pk: f"{b.prenom} {b.nom}" for b in Beneficiaire.objects.filter(pk__in=ids_beneficiaires)
+    }
+    libelles_issue = dict(ISSUES_CONTACT)
+
+    lignes = []
+    for s in soumissions:
+        donnees = s.donnees_effectives
+        beneficiaire_id = donnees.get("selection/id_beneficiaire") or ""
+        lignes.append({
+            "pk": s.pk,
+            "enqueteur": s.enqueteur,
+            "beneficiaire_id": beneficiaire_id,
+            "beneficiaire_nom": noms_beneficiaires.get(beneficiaire_id, ""),
+            "institution": str(s.institution) if s.institution else "",
+            "statut": s.get_statut_display(),
+            "statut_code": s.statut,
+            "corrigee": "Oui" if s.est_corrigee else "Non",
+            "issue_contact": libelles_issue.get(donnees.get("issue_contact"), donnees.get("issue_contact") or ""),
+            "recu_le": s.recu_le,
+            "traite_le": s.traite_le,
+            "traite_par": s.traite_par.get_username() if s.traite_par else "",
+        })
+    return lignes
+
+
+def detail_suppressions_vague1(filtre_institution=None, filtre_enqueteur=None):
+    """Détail ligne à ligne des soumissions "vague1" supprimées (cf. SuppressionSoumission :
+    plus aucune autre donnée que celle-ci n'existe pour elles une fois supprimées)."""
+    filtre_institution = filtre_institution or {}
+    suppressions = (
+        SuppressionSoumission.objects.filter(type_formulaire="vague1", **filtre_institution)
+        .select_related("institution", "supprime_par")
+        .order_by("-supprime_le")
+    )
+    if filtre_enqueteur:
+        suppressions = suppressions.filter(enqueteur=filtre_enqueteur)
+    return [
+        {
+            "enqueteur": s.enqueteur,
+            "kobo_submission_id": s.kobo_submission_id,
+            "institution": str(s.institution) if s.institution else "",
+            "supprime_le": s.supprime_le,
+            "supprime_par": s.supprime_par.get_username() if s.supprime_par else "",
+        }
+        for s in suppressions
+    ]
