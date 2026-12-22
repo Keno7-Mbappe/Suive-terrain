@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from apps.beneficiaires.models import Beneficiaire
 from apps.comptes.models import Profile
+from apps.formations.models import Formation
 from apps.referentiels.models import Institution
 
 from .models import Insertion
@@ -123,19 +124,47 @@ class StageListViewTests(TestCase):
             nom="Omar", prenom="Yasin", sexe="M", date_naissance=date(1998, 7, 20),
             region="djibouti", institution=self.dgfp,
         )
+        # Stage "avec formation" : une vraie formation du projet a precede ce stage
+        # (cf. Insertion.situation_prof == "stage").
         Insertion.objects.create(
             beneficiaire=self.stagiaire, situation_prof="stage",
             structure_accueil="Ministère du Travail", nom_encadrant="Fatouma Ali",
             date_insertion=date(2026, 9, 1), date_fin_stage=date(2026, 12, 1),
         )
         Insertion.objects.create(beneficiaire=self.salarie, situation_prof="emploi_salarie")
+        # Stage "sans formation" : placement direct (Beneficiaire.est_stagiaire=True),
+        # sans formation du projet au prealable, donc sans Insertion associee.
+        self.stagiaire_sans_formation = Beneficiaire.objects.create(
+            nom="Ismail", prenom="Khairia", sexe="F", date_naissance=date(2001, 2, 2),
+            region="djibouti", institution=self.dgfp, est_stagiaire=True,
+        )
+        Formation.objects.create(
+            beneficiaire=self.stagiaire_sans_formation, domaine="STAGE EN ENTREPRISE",
+            centre="OIF", date_debut=date(2026, 10, 1), date_fin=date(2026, 11, 30),
+        )
         self.utilisateur = User.objects.create_user(username="consultante2", password="motdepasse123")
         self.client.force_login(self.utilisateur)
 
-    def test_ne_liste_que_les_stages(self):
+    def test_liste_les_deux_types_de_stages(self):
         reponse = self.client.get(reverse("insertions:stages"))
         self.assertEqual(
-            [i.beneficiaire_id for i in reponse.context["insertions"]], [self.stagiaire.pk]
+            {i.beneficiaire_id for i in reponse.context["insertions"]},
+            {self.stagiaire.pk, self.stagiaire_sans_formation.pk},
         )
         self.assertContains(reponse, "Ministère du Travail")
         self.assertContains(reponse, "Fatouma Ali")
+        self.assertContains(reponse, "OIF")
+        self.assertEqual(reponse.context["nb_avec_formation"], 1)
+        self.assertEqual(reponse.context["nb_sans_formation"], 1)
+
+    def test_filtre_avec_formation(self):
+        reponse = self.client.get(reverse("insertions:stages"), {"formation": "avec"})
+        self.assertEqual(
+            [i.beneficiaire_id for i in reponse.context["insertions"]], [self.stagiaire.pk]
+        )
+
+    def test_filtre_sans_formation(self):
+        reponse = self.client.get(reverse("insertions:stages"), {"formation": "sans"})
+        self.assertEqual(
+            [i.beneficiaire_id for i in reponse.context["insertions"]], [self.stagiaire_sans_formation.pk]
+        )

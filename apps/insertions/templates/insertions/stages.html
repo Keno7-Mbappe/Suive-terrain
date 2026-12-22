@@ -72,7 +72,7 @@
     <table class="data-table">
         <thead>
             <tr>
-                <th>Stagiaire</th><th>Institution</th><th>Structure d'accueil</th><th>Encadrant</th>
+                <th>Stagiaire</th><th>Institution</th><th>Formation</th><th>Structure d'accueil</th><th>Encadrant</th>
                 <th>Début</th><th>Fin prévue</th><th></th>
             </tr>
         </thead>
@@ -81,18 +81,25 @@
             <tr>
                 <td>{{ i.beneficiaire }}</td>
                 <td><span class="badge badge-institution" data-institution="{{ i.beneficiaire.institution.type }}">{{ i.beneficiaire.institution }}</span></td>
+                <td>
+                    {% if i.avec_formation %}
+                    <span class="badge badge-good">Avec formation</span>
+                    {% else %}
+                    <span class="badge badge-warning">Sans formation</span>
+                    {% endif %}
+                </td>
                 <td>{{ i.structure_accueil|default:"-" }}</td>
                 <td>{{ i.nom_encadrant|default:"-" }}</td>
-                <td>{{ i.date_insertion|default:"-" }}</td>
-                <td>{{ i.date_fin_stage|default:"-" }}</td>
+                <td>{{ i.debut|default:"-" }}</td>
+                <td>{{ i.fin|default:"-" }}</td>
                 <td>
                     {% if user.profile.is_saisie or user.profile.is_validateur %}
-                    <a href="{% url 'insertions:modifier' i.pk %}" class="lien-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Modifier</a>
+                    <a href="{{ i.modifier_url }}" class="lien-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Modifier</a>
                     {% endif %}
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="7" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></span><strong>Aucun stage enregistré</strong><p>Les stagiaires et leurs structures d'accueil apparaîtront ici.</p></div></td></tr>
+            <tr><td colspan="8" class="empty-state"><div class="etat-vide"><span class="etat-vide-icone"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg></span><strong>Aucun stage enregistré</strong><p>Les stagiaires et leurs structures d'accueil apparaîtront ici.</p></div></td></tr>
             {% endfor %}
         </tbody>
     </table>
